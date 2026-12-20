@@ -46,7 +46,14 @@ header{position:sticky;top:0;z-index:20;background:#fff;color:var(--navy)}
 .tool{display:inline-flex;align-items:center;gap:12px;padding:12px;min-height:44px;margin-left:-12px;justify-self:start}
 .tool span{opacity:.75}.tool:hover span{opacity:1}
 .tool.r{margin:0 -12px 0 0;justify-self:end}
-.logo{display:flex;align-items:center;gap:clamp(6px,1vw,10px);font:400 clamp(17px,calc(14px + .9vw),27px)/1 var(--serif);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+.logo{display:flex;align-items:center;gap:clamp(8px,1.3vw,18px)}
+.logo img{display:block;flex:none;width:auto;height:var(--h);transition:height .3s}
+.logo .eagle{--h:clamp(23px,calc(16px + 2.1vw),46px)}
+.logo .tryzub{--h:clamp(28px,calc(21px + 2.1vw),50px)}
+header.small .logo .eagle{--h:clamp(23px,calc(19px + 1vw),34px)}
+header.small .logo .tryzub{--h:clamp(28px,calc(23px + 1vw),38px)}
+.logo small{display:block;margin-top:5px;text-align:center;font:400 clamp(9.5px,calc(9px + .15vw),11px)/1.2 var(--sans);letter-spacing:.3px;color:#5d6470}
+.logo .name{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1vw,10px);font:400 clamp(17px,calc(14px + .9vw),27px)/1 var(--serif);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
 .logo svg{width:.62em;height:.62em;flex:none;fill:var(--red)}
 .nav{height:45px;overflow:hidden;transition:height .3s,opacity .25s}
 .nav ul{display:flex;gap:16px;justify-content:safe center;align-items:center;height:45px;overflow-x:auto;scrollbar-width:none;padding:0 calc(var(--gutter) - 8px)}
@@ -82,6 +89,8 @@ header.hide:not(.open) .nav{height:0;opacity:0;visibility:hidden}
 .tabs button{flex:none;padding:22px clamp(16px,2.1vw,30px);font-weight:400;opacity:.6;white-space:nowrap;transition:background .25s,opacity .25s}
 .tabs button:hover,.tabs button:focus-visible{opacity:1;background:color-mix(in srgb,var(--accent) 50%,transparent)}
 .tabs button[aria-pressed=true]{opacity:1;background:var(--accent)}
+.topper.cal-top{padding-bottom:clamp(48px,calc(42px + 1.5vw),64px)}
+.cal-top .find,.cal-top .tabs{display:none}
 .tabs button:focus-visible{outline-color:#fff;outline-offset:-4px}
 
 /* список */
@@ -106,6 +115,30 @@ main{width:min(782px,100% - 2*var(--gutter));margin:0 auto;min-height:40vh}
 .pages .next{margin-left:16px}
 .pages .all{opacity:1;background:var(--red);color:#fff;border-radius:24px;padding:0 32px;font:400 17px/1 var(--serif);letter-spacing:.4px}
 .pages .all:hover{background:#730000}
+
+/* календар */
+.cal{max-width:560px;margin:0 auto clamp(40px,calc(34px + 1.6vw),64px)}
+.cal-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.cal-head button{height:44px;display:grid;place-items:center;transition:opacity .25s}
+.cal-head button:hover{opacity:.6}.cal-head button:disabled{opacity:.2;cursor:default}
+.cal-head select{justify-self:center;max-width:100%;height:44px;border:0;background:#fff;color:inherit;font:400 clamp(24px,calc(21px + .8vw),32px)/1.2 var(--serif);letter-spacing:.5px;text-align:center;text-align-last:center;cursor:pointer}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid .wd{font-size:12px;color:#6b6b6b;padding:6px 0}
+.cal-day{height:clamp(50px,calc(46px + 1vw),62px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;line-height:1.3;color:#8a8a8a}
+button.cal-day{background:var(--light);color:var(--charcoal);transition:background .25s}
+button.cal-day:hover{background:var(--pale)}
+.cal-day small{font-size:11px;line-height:1.2;letter-spacing:0;color:#5d6470}
+.cal-day.today b{font-weight:400;border-bottom:2px solid var(--red)}
+.cal-day b{font-weight:400;border-bottom:2px solid transparent}
+button.cal-day[aria-pressed=true],button.cal-day[aria-pressed=true] small{background:var(--accent);color:#fff}
+.cal-top{margin-bottom:clamp(28px,calc(20px + 2.2vw),56px)}
+@media(min-width:1000px){   /* календар ліворуч і лишається на екрані, новини дня — праворуч */
+  main.with-cal{width:min(1180px,100% - 2*var(--gutter));display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:start}
+  .with-cal .cal{position:sticky;top:130px;width:100%;margin:0}
+}
+.day-title{scroll-margin-top:110px;margin:0 0 12px;font:400 clamp(28px,calc(24px + 1.1vw),40px)/1.15 var(--serif);letter-spacing:.6px}
+.chips button[aria-pressed]{text-decoration:none}
+.chips button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:2px}
 
 /* підвал */
 footer{margin-top:72px;background:var(--deep);color:#fff}
@@ -133,6 +166,7 @@ footer dt{opacity:.65}footer dd{text-align:right}
   .menu{grid-template-columns:minmax(0,1fr);gap:32px}
   .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:350px){.logo{gap:6px}.logo .name{font-size:14.5px;gap:4px}.logo .eagle,header.small .logo .eagle{--h:18px}.logo .tryzub,header.small .logo .tryzub{--h:23px}.logo small{font-size:8.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.ticker div{animation:none}}
 </style>
 </head>
@@ -145,8 +179,11 @@ footer dt{opacity:.65}footer dd{text-align:right}
       <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="3" aria-hidden="true"><path id="menuIcon" d="M0 6h20M0 14h20"/></svg>
       <span class="caps" id="menuText">Меню</span>
     </button>
-    <a class="logo" href="#" aria-label="Вашингтон — Київ, на головну">Вашингтон
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 2.8 8.1h8.6l-7 5.1 2.7 8.2-7.1-5-7.1 5 2.7-8.2-7-5.1h8.6z"/></svg>Київ</a>
+    <a class="logo" href="#" aria-label="Вашингтон — Київ, на головну">
+      <img class="eagle" src="img/eagle.webp" width="782" height="297" alt="">
+      <span><span class="name">Вашингтон
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 2.8 8.1h8.6l-7 5.1 2.7 8.2-7.1-5-7.1 5 2.7-8.2-7-5.1h8.6z"/></svg>Київ</span><small>незалежна добірка новин</small></span>
+      <img class="tryzub" src="img/tryzub.svg" width="400" height="520" alt=""></a>
     <button class="tool r" id="findBtn" aria-label="Пошук">
       <span class="caps">Пошук</span>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6.8"/><path d="m13.5 13.5 5.5 5.5"/></svg>
@@ -157,7 +194,7 @@ footer dt{opacity:.65}footer dd{text-align:right}
 </header>
 <div class="shade" id="shade" hidden></div>
 
-<section class="topper">
+<section class="topper" id="topper">
   <h1 id="title">Новини</h1>
   <form class="find" id="find" role="search">
     <label class="sr" for="q">Пошук у новинах</label>
@@ -200,25 +237,28 @@ const fTime=new Intl.DateTimeFormat("uk",{...KY,hour:"2-digit",minute:"2-digit"}
 const day=d=>fDay.format(d).replace(/\s*р\.$/,"");
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
-/* ---------- стан в адресі: #g=media&k=video&t=…&s=wh&q=…&p=2 ---------- */
+/* ---------- стан в адресі: #g=media&k=video&t=…&s=wh&q=…&p=2; календар: #g=cal&d=2026-12-18&r=media ---------- */
 function readState(){
   const h=new URLSearchParams(location.hash.slice(1));
   const has=k=>h.get(k)||"";
   st={g:has("g"),k:has("k"),t:has("t"),s:has("s"),q:has("q"),p:Math.max(1,+h.get("p")||1)};
+  st.d=/^\d{4}-\d\d-\d\d$/.test(has("d"))?has("d"):""; st.r=has("r");
+  if(st.g==="cal") return;
   if(!GROUPS[st.g]) st.g=st.k||st.t||st.s||st.q?"all":"top";
   if(!KINDS[st.k]) st.k="";
 }
 function go(change,scroll=true){
-  const n={...st,p:1,...change};
+  const n={...st,p:1,d:"",r:"",...change};
   if(n.g==="top"&&(n.k||n.t||n.s||n.q)) n.g="all";
   const h=new URLSearchParams();
-  for(const k of ["g","k","t","s","q"]) if(n[k]&&!(k==="g"&&n[k]==="top")) h.set(k,n[k]);
+  for(const k of ["g","k","t","s","q","d","r"]) if(n[k]&&!(k==="g"&&n[k]==="top")) h.set(k,n[k]);
   if(n.p>1) h.set("p",n.p);
   openMenu(false);
   history.pushState(null,"","#"+h); readState(); draw();
   if(scroll) scrollTo({top:0});
 }
 const only=c=>go({g:"all",k:"",t:"",s:"",q:"",...c});
+const openDay=(d,r="",scroll=false)=>go({g:"cal",k:"",t:"",s:"",q:"",d,r},scroll);
 
 /* ---------- вибірка ---------- */
 function filtered(){
@@ -229,13 +269,14 @@ function filtered(){
 }
 
 /* ---------- малювання ---------- */
+const srcOf=id=>D.sources[id]||oldSources[id];   // джерело могли прибрати зі списку, а в архіві воно лишилось
 function post(i){
-  const s=D.sources[i.s], at=new Date(i.at);
+  const s=srcOf(i.s)||{name:i.s}, at=new Date(i.at);
   const meta=el("div",{className:"meta"},
-    el("button",{textContent:s.name,on:()=>only({s:i.s})}),
+    D.sources[i.s]?el("button",{textContent:s.name,on:()=>only({s:i.s})}):el("span",{textContent:s.name}),
     el("span",{textContent:KINDS[i.kind]?.[1]||"Новина"}),
     el("time",{dateTime:i.at,textContent:day(at)+(i.day?"":", "+fTime.format(at))}));
-  for(const a of i.also||[]) if(D.sources[a.s]) meta.append(el("a",{href:safe(a.url),target:"_blank",rel:"noopener",textContent:"також: "+D.sources[a.s].name}));
+  for(const a of i.also||[]) if(srcOf(a.s)) meta.append(el("a",{href:safe(a.url),target:"_blank",rel:"noopener",textContent:"також: "+srcOf(a.s).name}));
   return el("article",{className:"post"},
     el("h2",{},el("a",{href:safe(i.url),target:"_blank",rel:"noopener",lang:/[а-яіїєґ]/i.test(i.title)?"uk":"en",textContent:i.title})),meta);
 }
@@ -252,8 +293,69 @@ function pages(total){
   if(st.p<n) nav.append(b(st.p+1,"Далі","next"));
   return nav;
 }
+/* ---------- календар: архів лежить помісячно в archive/РРРР-ММ.json, місяць вантажиться, коли його відкрили ---------- */
+const kyivDay=new Intl.DateTimeFormat("en-CA",{...KY,year:"numeric",month:"2-digit",day:"2-digit"});
+const fMonth=new Intl.DateTimeFormat("uk",{timeZone:"UTC",month:"long",year:"numeric"});
+const fWeek=new Intl.DateTimeFormat("uk",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const utc=d=>new Date(d+"T00:00:00Z");
+const cap=s=>(s[0].toUpperCase()+s.slice(1)).replace(/\s*р\.$/,"");
+let base="", months=new Map(), oldSources={}, calMonth="";
+function month(m){
+  if(!months.has(m)) months.set(m,fetch(`${base}archive/${m}.json?t=${Math.floor(Date.now()/3e5)}`,{cache:"no-cache"})
+    .then(r=>{ if(r.ok) return r.json(); throw r.status; })
+    .then(a=>{ oldSources={...oldSources,...a.sources}; return a.items; }).catch(e=>{ months.delete(m); return null; }));
+  return months.get(m);
+}
+function calendar(){
+  const today=kyivDay.format(new Date()), dates=Object.keys(D.days), first=(dates[0]||today).slice(0,7), last=today.slice(0,7);
+  const list=[]; for(let m=first;m<=last;){ list.push(m); const [y,n]=m.split("-").map(Number); m=n===12?`${y+1}-01`:`${y}-${String(n+1).padStart(2,"0")}`; }
+  if(!list.includes(calMonth)) calMonth=list.at(-1);
+  const at=list.indexOf(calMonth), show=(m,focus)=>{ calMonth=m; box.replaceWith(calendar()); document.querySelector(focus)?.focus(); };
+  const arrow=(label,d,i,id)=>{ const b=el("button",{id,on:()=>show(list[i],"#"+id)}); b.setAttribute("aria-label",label); b.disabled=!list[i];
+    b.innerHTML=`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${d}"/></svg>`; return b; };
+  const pick=el("select",{id:"calPick"},...[...list].reverse().map(m=>el("option",{value:m,textContent:cap(fMonth.format(utc(m+"-01")))})));
+  pick.setAttribute("aria-label","Місяць"); pick.value=calMonth; pick.onchange=()=>show(pick.value,"#calPick");
+  const grid=el("div",{className:"cal-grid"},...["пн","вт","ср","чт","пт","сб","нд"].map(w=>el("span",{className:"wd",textContent:w})));
+  const start=utc(calMonth+"-01"), size=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
+  for(let n=1;n<=size;n++){
+    const d=`${calMonth}-${String(n).padStart(2,"0")}`, c=D.days[d]||0, cls="cal-day"+(d===today?" today":"");
+    const x=c?el("button",{className:cls,on:()=>{ openDay(d); document.querySelector(`[data-d="${d}"]`)?.focus({preventScroll:true});
+      const h=document.querySelector(".day-title"); if(innerWidth<1000) h.scrollIntoView({behavior:"smooth"}); else if(h.getBoundingClientRect().top<110) h.scrollIntoView(); }},el("b",{textContent:n}),el("small",{textContent:c}))
+             :el("span",{className:cls},el("b",{textContent:n}));
+    if(c){ x.dataset.d=d; x.setAttribute("aria-pressed",d===st.d); x.setAttribute("aria-label",`${fShort.format(utc(d))}, ${c} ${plural(c,"матеріал","матеріали","матеріалів")}`); }
+    if(n===1) x.style.gridColumnStart=(start.getUTCDay()+6)%7+1;
+    grid.append(x);
+  }
+  const box=el("div",{className:"cal"},el("div",{className:"cal-head"},arrow("Попередній місяць","m13 3-7 7 7 7",at-1,"calPrev"),pick,arrow("Наступний місяць","m7 3 7 7-7 7",at+1,"calNext")),grid);
+  return box;
+}
+let drawn=0;
+async function drawCalendar(){
+  const turn=++drawn;
+  if(!st.d) st.d=Object.keys(D.days).at(-1)||kyivDay.format(new Date());
+  $("title").textContent="Календар"; $("title").className=""; document.title="Календар — Вашингтон — Київ";
+  if(calMonth!==st.d.slice(0,7)) calMonth=st.d.slice(0,7);
+  const out=el("section",{},el("h2",{className:"day-title",textContent:cap(fWeek.format(utc(st.d)))}));
+  const wait=el("p",{className:"empty",textContent:"Завантажую новини…"}); out.append(wait);
+  $("list").replaceChildren(calendar(),out);
+  const want=D.days[st.d]||0, live=D.items.filter(i=>kyivDay.format(new Date(i.at))===st.d);
+  let items=want?await month(st.d.slice(0,7)):[];
+  if(turn!==drawn) return;   // поки вантажилось, вибрали інший день
+  const lost=want&&!items;
+  items=items?items.filter(i=>kyivDay.format(new Date(i.at))===st.d):live;
+  if(!items.length){ wait.textContent=lost?"Не вдалося завантажити архів. Спробуйте ще раз трохи згодом.":"За цей день публікацій немає. Виберіть день, під яким стоїть число."; return; }
+  const inGroup=g=>items.filter(i=>srcOf(i.s)?.group===g), row=el("div",{className:"chips"});
+  const groups=Object.keys(GROUPS).filter(g=>g!=="top"&&g!=="all"&&inGroup(g).length), r=groups.includes(st.r)?st.r:"";
+  for(const g of ["",...groups]){ const b=el("button",{textContent:(g?GROUPS[g]:"Усі")+" · "+(g?inGroup(g):items).length,on:()=>openDay(st.d,g)}); b.setAttribute("aria-pressed",g===r); row.append(b); }
+  wait.replaceWith(row,...(r?inGroup(r):items).map(post));
+}
+
 function draw(){
   if(!D) return;
+  const cal=st.g==="cal"; $("list").className=cal?"with-cal":""; $("topper").classList.toggle("cal-top",cal);
+  document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-current",cal?b.dataset.k==="cal":b.dataset.k===st.k&&(!!st.k||st.g==="top")));
+  if(cal) return drawCalendar();
+  drawn++;
   const all=filtered(), per=D.limits.home;
   st.p=Math.min(st.p,Math.max(1,Math.ceil(all.length/per)));
   const name=st.s&&D.sources[st.s]?.name||st.t||(st.k&&KINDS[st.k][0])||"Новини";
@@ -261,13 +363,12 @@ function draw(){
   document.title=(name==="Новини"?"":name+" — ")+"Вашингтон — Київ";
   if(document.activeElement!==$("q")) $("q").value=st.q;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===st.g));
-  document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-current",b.dataset.k===st.k&&(!!st.k||st.g==="top")));
   const list=$("list"); list.replaceChildren();
   if(st.k||st.t||st.s||st.q){
     const c=el("div",{className:"chips"},el("span",{textContent:all.length+" "+plural(all.length,"матеріал","матеріали","матеріалів")+(st.q?` за запитом «${st.q}»`:"")}));
     c.append(el("button",{textContent:"Скинути фільтр",on:()=>go({g:"top",k:"",t:"",s:"",q:""})})); list.append(c);
   }
-  if(!all.length) list.append(el("p",{className:"empty",textContent:st.q?"Нічого не знайдено. Спробуйте інше слово.":"За останні 7 днів тут немає публікацій за темою."}));
+  if(!all.length) list.append(el("p",{className:"empty",textContent:st.q?"Нічого не знайдено. Спробуйте інше слово.":`За останні ${D.keep_days} днів тут немає публікацій за темою.`}));
   list.append(...(st.g==="top"?all:all.slice((st.p-1)*per,st.p*per)).map(post),pages(all.length));
 }
 function chrome(){
@@ -275,9 +376,9 @@ function chrome(){
   const li=(t,on,data={})=>{const b=el("button",{textContent:t,on}); Object.assign(b.dataset,data); return el("li",{},b);};
   $("tabs").replaceChildren(...Object.entries(GROUPS).map(([g,t])=>{const b=el("button",{className:"caps",textContent:t,on:()=>go({g,k:"",t:"",s:"",q:""},false)}); b.dataset.g=g; return b;}));
   const kindLi=([k,[t]])=>li(t,()=>only({k}),{k});
-  $("kinds").replaceChildren(li("Головна",()=>go({g:"top",k:"",t:"",s:"",q:""}),{k:""}),...Object.entries(KINDS).map(kindLi));
+  $("kinds").replaceChildren(li("Головна",()=>go({g:"top",k:"",t:"",s:"",q:""}),{k:""}),...Object.entries(KINDS).map(kindLi),li("Календар",()=>openDay("","",true),{k:"cal"}));
   $("kinds").querySelectorAll("button").forEach(b=>b.className="caps");
-  $("fKinds").replaceChildren(...Object.entries(KINDS).map(kindLi));
+  $("fKinds").replaceChildren(...Object.entries(KINDS).map(kindLi),li("Календар",()=>openDay("","",true)));
   $("fTopics").replaceChildren(...D.topics.map(t=>li(t,()=>only({t}))));
   $("fGroups").replaceChildren(...Object.entries(GROUPS).map(([g,t])=>li(t,()=>go({g,k:"",t:"",s:"",q:""}))));
   /* меню: теми й усі джерела з кількістю матеріалів */
@@ -285,7 +386,7 @@ function chrome(){
   const srcs=g=>el("ul",{},...Object.entries(D.sources).filter(([,s])=>s.group===g).map(([k,s])=>num(s.name,s.items,()=>only({s:k}),!s.ok)));
   const h=t=>el("h2",{className:"caps",textContent:t});
   $("menu").replaceChildren(
-    el("div",{},h("Теми"),el("ul",{},...D.topics.map(t=>num(t,count(i=>i.topic===t),()=>only({t}))))),
+    el("div",{},h("Архів"),el("ul",{},el("li",{},el("button",{textContent:"Календар новин за днями",on:()=>openDay("","",true)}))),h("Теми"),el("ul",{},...D.topics.map(t=>num(t,count(i=>i.topic===t),()=>only({t}))))),
     el("div",{},h(GROUPS.us_fp),srcs("us_fp")),
     el("div",{},h(GROUPS.media),srcs("media")),
     el("div",{},h(GROUPS.ua),srcs("ua"),h(GROUPS.us_dom),srcs("us_dom")));
@@ -295,8 +396,9 @@ function chrome(){
   const when=fShort.format(gen)+" о "+fTime.format(gen), n=D.items.length;
   const line=(hours>16?"Збір затримується, останній — "+when:"Оновлено "+when)+` • ${n} ${plural(n,"матеріал","матеріали","матеріалів")} із ${nSrc} ${plural(nSrc,"джерела","джерел","джерел")} • Наступне оновлення о ${next} за Києвом`;
   $("ticker").replaceChildren(el("div",{},...Array.from({length:8},()=>el("span",{textContent:line}))));
+  const arch=Object.values(D.days).reduce((a,b)=>a+b,0);
   const bad=Object.values(D.sources).filter(s=>!s.ok).length;
-  $("facts").replaceChildren(...[["Розклад",D.schedule_kyiv.join(" і ")+" за Києвом"],["Останній збір",when],["В архіві",n+" "+plural(n,"матеріал","матеріали","матеріалів")+" за 7 днів"],
+  $("facts").replaceChildren(...[["Розклад",D.schedule_kyiv.join(" і ")+" за Києвом"],["Останній збір",when],[`За ${D.keep_days} днів`,n+" "+plural(n,"матеріал","матеріали","матеріалів")],["В архіві",arch+" "+plural(arch,"матеріал","матеріали","матеріалів")],
     ["Джерела",bad?`${nSrc-bad} з ${nSrc} відповіли`:nSrc+", усі відповіли"]].flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b})]));
 }
 
@@ -310,7 +412,7 @@ function openMenu(on){
 $("menuBtn").onclick=()=>openMenu($("menu").hidden);
 $("shade").onclick=()=>openMenu(false);
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("menu").hidden){ openMenu(false); $("menuBtn").focus(); } });
-$("findBtn").onclick=()=>{ openMenu(false); scrollTo({top:0}); $("q").focus(); };
+$("findBtn").onclick=()=>{ openMenu(false); if(st.g==="cal") go({g:"top"}); scrollTo({top:0}); $("q").focus(); };
 document.querySelector(".logo").onclick=e=>{ e.preventDefault(); go({g:"top",k:"",t:"",s:"",q:""}); };
 $("find").onsubmit=e=>{ e.preventDefault(); const q=$("q").value.trim(); go(q?{g:"all",k:"",t:"",s:"",q}:{g:"top",q:""},false); };
 let timer; $("q").oninput=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const q=$("q").value.trim(); if(q!==st.q) go(q?{g:"all",q}:{g:"top",q:"",k:"",t:"",s:""},false); },300); };
@@ -326,7 +428,7 @@ async function load(){
   if(m){ const repo=location.pathname.split("/")[1]||location.hostname; urls.unshift(`https://raw.githubusercontent.com/${m[1]}/${repo}/news-data/news.json`); }
   for(const u of urls) try{
     const r=await fetch(u+"?t="+Math.floor(Date.now()/3e5),{cache:"no-cache"});
-    if(r.ok){ const d=await r.json(); if(d.version===1) return d; }
+    if(r.ok){ const d=await r.json(); if(d.version===1){ base=u.slice(0,-"news.json".length); return d; } }
   }catch(e){}
   return null;
 }
@@ -334,7 +436,9 @@ async function refresh(){
   const d=await load();
   if(!d){ if(!D) $("list").replaceChildren(el("p",{className:"empty",textContent:"Не вдалося завантажити новини. Оновіть сторінку трохи згодом."})); return; }
   if(D&&D.generated_at===d.generated_at) return;
-  d.items=d.items.filter(i=>d.sources[i.s]); D=d; byId=new Map(d.items.map(i=>[i.id,i])); chrome(); draw();
+  d.items=d.items.filter(i=>d.sources[i.s]); D=d; months.clear(); D.keep_days??=7;
+  if(!D.days){ D.days={}; for(const i of d.items.toReversed()){ const k=kyivDay.format(new Date(i.at)); D.days[k]=(D.days[k]||0)+1; } }
+  byId=new Map(d.items.map(i=>[i.id,i])); chrome(); draw();
 }
 readState(); refresh(); setInterval(refresh,15*60*1000);
 }

@@ -2,7 +2,9 @@
 
 Двічі на день (GitHub Actions, 09:00 і 19:00 за Києвом) забирає нові матеріали з джерел у sources.yaml,
 лишає те, що стосується міжнародних відносин і зовнішньої політики США, обмежує добу 100 матеріалами
-і обирає 15 для головної. Результат — news.json, який читає index.html.
+і обирає 15 для головної. Результат:
+  news.json             — стрічка за останні keep_days днів, головна, стан джерел і кількість новин за кожен день;
+  archive/РРРР-ММ.json  — постійний архів за місяцями: сюди матеріали лише додаються, нічого не видаляється.
 
 Запуск:  python news/collect.py --out news.json
 Якщо є змінна ANTHROPIC_API_KEY, релевантність додатково оцінює модель Claude.
@@ -234,16 +236,17 @@ def fetch_source(src: dict) -> tuple[list[dict], str | None]:
         except Exception as e:  # noqa: BLE001 — одна стрічка не має валити джерело
             errs.append(f"{feed['type']}: {type(e).__name__}: {str(e)[:110]}")
     note = "; ".join(errs) or None
-    if not got and src.get("fallback"):
-        feed = {"query": f"site:{src['fallback']} when:3d", "lang": "uk" if src["group"] == "ua" else "en"}
-        got = fetch_gnews(feed)
-        for it in got:
+    if errs and src.get("fallback"):   # хоч одна стрічка сайту закрита — добираємо з Google News
+        feed = {"query": f"site:{src['fallback']} when:7d", "lang": "uk" if src["group"] == "ua" else "en"}
+        extra = fetch_gnews(feed)
+        for it in extra:
             it["kind"], it["filter"] = src["feeds"][0].get("kind", "news"), src.get("filter", "topics")
-        note = f"сайт не відповів ({note}), узято з Google News"
+        got += extra
+        note = f"узято з Google News, бо сайт не відповів ({note})"
+    elif errs and not got:
+        raise RuntimeError(note)
     if note:
         log(f"[{src['id']}] {note}")
-    if not got and errs:
-        raise RuntimeError(note)
     return got, note
 
 
@@ -418,6 +421,39 @@ def balanced(items: list[dict], n: int, src: dict, score, per_source: int, src_s
     return out
 
 
+# ---------------------------------------------------------------- постійний архів
+def kyiv_day(at: str) -> str:
+    return parse_iso(at).astimezone(KYIV).strftime("%Y-%m-%d")
+
+
+def read_archive(folder: Path) -> dict[str, dict]:
+    """Усі місяці архіву. Пошкоджений файл зупиняє збір: краще пропустити оновлення, ніж перезаписати архів."""
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("20??-??.json"))}
+
+
+def write_archive(folder: Path, archive: dict[str, dict], items: list[dict], src: dict) -> Counter:
+    """Додає матеріали в місячні файли (за датою публікації в Києві). Повертає кількість новин за кожен день."""
+    folder.mkdir(parents=True, exist_ok=True)
+    changed: dict[str, dict] = {}
+    for it in items:
+        month = kyiv_day(it["at"])[:7]
+        if month not in changed:
+            changed[month] = {x["id"]: x for x in archive.get(month, {}).get("items", [])}
+        changed[month][it["id"]] = it
+    for month, by_id in changed.items():
+        rows = sorted(by_id.values(), key=lambda x: (x["at"], x["id"]), reverse=True)
+        # назви джерел зберігаємо тут же: якщо джерело колись приберуть зі списку, архів лишиться читабельним
+        srcs = {**archive.get(month, {}).get("sources", {}),
+                **{x["s"]: {"name": src[x["s"]]["name"], "group": src[x["s"]]["group"]} for x in rows if x["s"] in src}}
+        archive[month] = {"version": 1, "month": month, "sources": srcs, "items": rows}
+        body = ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in rows)
+        head = json.dumps({"version": 1, "month": month, "sources": srcs}, ensure_ascii=False, separators=(",", ":"))
+        tmp = folder / f"{month}.tmp"
+        tmp.write_text(f'{head[:-1]},"items":[\n{body}\n]}}\n', encoding="utf-8", newline="\n")
+        tmp.replace(folder / f"{month}.json")
+    return Counter(kyiv_day(x["at"]) for m in archive.values() for x in m["items"])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(HERE / "sources.yaml"))
@@ -442,7 +478,9 @@ def main() -> int:
     today = now.astimezone(KYIV).strftime("%Y-%m-%d")
     keep_from = now - dt.timedelta(days=cfg["keep_days"])
     take_from = now - dt.timedelta(days=cfg["keep_days"] if prev else cfg["first_run_days"])
-    known = {it["id"]: it for it in prev.get("items", []) if it["s"] in src and parse_iso(it["at"]) >= keep_from}
+    archive = read_archive(out_path.parent / "archive")
+    stored = [x for m in archive.values() for x in m["items"]] + prev.get("items", [])
+    known = {it["id"]: it for it in stored if it["s"] in src and parse_iso(it["at"]) >= keep_from}
     seen = dict(prev.get("seen", {}))   # уже розглянуті й відсіяні — щоб не аналізувати вдруге
     stats_prev = prev.get("stats", {})
     by_day = {k: v for k, v in stats_prev.get("taken_by_day", {}).items() if k >= (now - dt.timedelta(days=40)).strftime("%Y-%m-%d")}
@@ -547,6 +585,7 @@ def main() -> int:
         known[x["id"]] = {"id": x["id"], "s": x["s"], "kind": x["kind"], "url": x["url"], "title": x["title"], "lead": x["lead"],
                           "at": iso(x["at"]), "day": x["day"], "topic": x["topic"], "score": int(x.get("ai", x["rs"])), "also": x["also"]}
     items = sorted(known.values(), key=lambda x: x["at"], reverse=True)
+    days = write_archive(out_path.parent / "archive", archive, items, src)
     top = balanced(items, lim["home"], src, lambda x: x["score"] - 0.9 * age(x), 2, 12, 3, one_per_story=True)
     top.sort(key=lambda x: x["at"], reverse=True)
     for k, s in src.items():
@@ -556,6 +595,7 @@ def main() -> int:
         "version": 1, "generated_at": iso(now), "schedule_kyiv": cfg["schedule_kyiv"],
         "limits": {"home": lim["home"], "per_day": lim["per_day"]}, "topics": list(cfg["topics"]),
         "sources": {k: status[k] for k in src}, "top": [x["id"] for x in top], "items": items,
+        "keep_days": cfg["keep_days"], "days": dict(sorted(days.items())),
         "seen": {k: v for k, v in seen.items() if parse_iso(v) and parse_iso(v) >= keep_from},
         "stats": {"fetched": sum(s["fetched"] for s in status.values()), "new": len(picked), "skipped": dict(reasons),
                   "taken_by_day": by_day, "llm": llm, "cost_by_month": costs, "duration_s": round(time.time() - t0, 1)},
@@ -563,7 +603,7 @@ def main() -> int:
     tmp = out_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(out_path)
-    log(f"готово: нових {len(picked)}, у стрічці {len(items)}, за сьогодні {by_day[today]}/{lim['per_day']}, "
+    log(f"готово: нових {len(picked)}, у стрічці {len(items)}, в архіві {sum(days.values())} за {len(days)} дн., за сьогодні {by_day[today]}/{lim['per_day']}, "
         f"відсіяно {dict(reasons)}, {out['stats']['duration_s']} с")
     return 0
 
