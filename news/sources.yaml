@@ -1,0 +1,418 @@
+# Налаштування стрічки. Збирач: news/collect.py. Розклад: .github/workflows/news.yml (09:00 і 19:00 за Києвом).
+
+schedule_kyiv: ["09:00", "19:00"]   # підпис на сторінці; сам розклад — у news.yml
+limits:
+  home: 15            # скільки матеріалів на головній (і на одній сторінці списку)
+  per_day: 100        # більше за добу не беремо — ні на сайт, ні на оцінку моделлю
+  morning: 50         # скільки з добового ліміту може забрати ранковий збір, щоб лишилося на вечір
+  per_source_run: 8   # максимум з одного джерела за один збір
+keep_days: 7          # скільки днів матеріал лишається в архіві на сайті
+first_run_days: 7     # за скільки днів брати матеріали під час найпершого збору
+
+# Модель лише оцінює (0–100), наскільки матеріал стосується теми. Без секрету ANTHROPIC_API_KEY
+# збирач працює без неї — за ключовими словами нижче.
+llm:
+  model: claude-haiku-5-5
+  min_score: 45
+  monthly_budget_usd: 5
+
+interests:
+  - "Зовнішня політика США: рішення Білого дому, Держдепу, Пентагону, Мінфіну, Конгресу щодо інших країн"
+  - "Американсько-українські відносини, війна росії проти України, мирні переговори, військова допомога"
+  - "Санкції, торговельні угоди, мита, експортний контроль"
+  - "Дипломатія: зустрічі й переговори лідерів та міністрів, договори, саміти, міжнародні організації"
+  - "Міжнародна безпека: НАТО, Китай і Тайвань, Близький Схід, Іран, КНДР, розвідка, продаж озброєнь"
+  - "Зовнішня політика України та її міжнародні партнерства"
+
+# Теми. Матеріал потрапляє у стрічку, лише якщо зачіпає хоча б одну (крім джерел із filter: none).
+#   words — початок слова без урахування регістру; abbr — ціле слово з урахуванням регістру.
+topics:
+  Україна:
+    words: [ukrain, kyiv, kiev, zelensk, crimea, donbas, donetsk, zaporizh, sybiha, umerov,
+            мирн переговор, мирний план, мирного плану, мирна угод, мирної угод, припинення вогню, перемир, гаранті безпеки, гарантій безпеки,
+            обмін полонен, обмін військовополонен, військова допомог, військової допомог, військову допомог, вступ до єс, євроінтеграц, кластер, відновлення україн]
+  Росія:
+    words: [russia, putin, kremlin, moscow, lavrov, soviet, belarus, росі, російськ, кремл, путін, москв, білорус]
+    abbr: [рф, РФ]
+  Китай і Азія:
+    words: [china, chinese, beijing, xi jinping, taiwan, hong kong, japan, tokyo, korea, pyongyang, seoul, kim jong, philippin,
+            india, indian, pakistan, afghan, taliban, vietnam, indonesia, indo-pacific, asia, asean, australia, myanmar, thailand, cambodia, malaysia, singapore, kazakh, uzbek,
+            китай, китаю, пекін, тайван, япон, коре, індія, індії, пакистан, афганіст, азі, австралі, казахст, філіппін]
+    abbr: [PRC, DPRK, AUKUS, КНР, КНДР]
+  Близький Схід:
+    words: [iran, tehran, israel, gaza, hamas, hezbollah, houthi, netanyahu, palestin, west bank, lebanon, lebanese, syria, iraq, yemen, saudi,
+            qatar, emirates, jordan's king, kingdom of jordan, egypt, turkey, turkish, türkiye, erdogan, kurd, middle east, mideast, hormuz, red sea, abraham accord,
+            іран, ізраїл, газі, сектор газ, хамас, хезболл, хусит, ліван, сирі, ірак, ємен, саудівськ, катар, еміра, туреччин, ердоган, близьк схід, близькому сход, близького сход]
+    abbr: [UAE, OPEC, ОАЕ]
+  Європа і НАТО:
+    words: [europe, brussels, germany, german chancellor, france, french, macron, britain, british, united kingdom, starmer, poland, polish, italy, meloni, spain's,
+            hungar, orban, serbia, kosovo, balkan, baltic, lithuania, latvia, estonia, finland, sweden, norway, denmark, danish, greenland, netherlands, dutch, romania, moldova, georgian dream, armenia, azerbaijan, transatlantic, vatican, pope leo,
+            європ, євросоюз, єврокоміс, альянс, німеччин, франці, британі, польщ, італі, угорщин, серб, балт, литв, латві, естоні, фінлянд, швеці, норвегі, данськ, гренланді, нідерланд, румун, молдов, болгар, вірмені, азербайдж, грузі, ватикан]
+    abbr: [NATO, EU, "E.U.", UK, "U.K.", НАТО, ЄС, ОБСЄ, OSCE]
+  Західна півкуля:
+    words: [venezuel, maduro, caracas, cuba, havana, mexico, sheinbaum, canada, canadian, carney, colombia, petro, brazil, lula, argentin, milei, panama, haiti, ecuador, peru,
+            nicaragua, honduras, guatemala, salvador, chile, bolivia, latin america, western hemisphere, caribbean, bahamian, bahamas,
+            венесуел, мадуро, куб, мексик, канад, колумбі, бразил, аргентин, латинськ америк]
+  Африка:
+    words: [africa, nigeria, sudan, somali, ethiopia, congo, kenya, rwanda, libya, sahel, mali's, niger, uganda, morocco, algeria, tunisia, mozambique, eritrea,
+            африк, нігері, судан, сомалі, ефіопі, конго, кені, руанд, лівії, марокко]
+  Санкції і торгівля:
+    words: [sanction, tariff, trade deal, trade agreement, trade war, reciprocal trade, export control, embargo, money laundering, frozen asset, foreign assets control, foreign investment, customs dut,
+            санкці, мито, мита, торговельн угод, торговельної угод, заморожен актив, експортн контрол]
+    abbr: [OFAC, USTR, CFIUS, WTO, IMF, СОТ, МВФ]
+  Оборона і безпека:
+    words: [foreign military sale, arms sale, arms deal, weapons sale, missile, nuclear weapon, nuclear deal, nuclear program, warhead, airstrike, air strike, troops, national security, war powers, national defense authorization, ceasefire, peace deal, peace plan, peace talks, military aid, security assistance, security cooperation,
+            counterterror, terror group, terrorist organization, espionage, foreign interference, foreign intelligence, warship, aircraft carrier, pentagon, hegseth, allies, invasion, centcom, eucom, southcom,
+            озброєн, збройн, ракет, розвідк, безпеков, оборонн співпрац, тероризм]
+    abbr: [NDAA, ICBM, FMS]
+  Дипломатія:
+    words: [diplomac, diplomat, ambassador, embassy, embassies, consulate, foreign minister, foreign policy, foreign affairs, foreign relations, foreign aid, foreign assistance, foreign leader, secretary of state, state department, department of state, rubio, witkoff,
+            treaty, treaties, summit, bilateral, multilateral, united nations, security council, human rights, international criminal court, international law, geopolit, world leaders, global order, asylum, refugee, travel ban, visa ,
+            дипломат, посол, посла, послом, посольств, міністр закордон, міністерств закордон, зовнішньополіт, зовнішньої політик, зовнішня політик, міжнародн, міжпарламент, саміт, двосторон, стратегічн партнер, партнер, президент сша, сполучен штат, трамп, рубіо, вітков, конгрес, оон, меморандум, союзник, делегаці, ратифік, приєднання до конвенц]
+    abbr: [UN, "U.N.", G7, G20, США, МЗС, ООН, USAID, BRICS, БРІКС]
+
+# Заголовки з цими словами відкидаємо (початки слів, без урахування регістру).
+exclude_words: [football, soccer, nfl, nba, world cup, olympic, box office, celebrity, recipe, horoscope, royal family, meghan, kardashian, shark attack, crossword, wordle, fashion week, dear abby, obituary,
+                best photos, week in pictures, quiz, podcast episode, newsletter, gift guide, travel tips, open phones, open forum, "what in the world?",
+                футбол, спорт, гороскоп, погода, вакансі, конкурс, зайнятт посад, хвилина мовчання, вітаю, вітання, з днем]
+
+# Джерела. group: us_fp (зовнішня політика США) | us_dom (внутрішня) | media | ua (Україна).
+#   feeds.type: rss | gnews (Google News за адресою сайту — для сайтів, закритих від автоматичних запитів) |
+#               html (сторінка-список) | federal_register | telegram (handle: назва каналу)
+#   kind: statement Заява | news Новина | article Стаття | opinion Колонка | document Документ | video Відео
+#   filter: none — усе; topics — хоча б один збіг теми; strict — тема має бути в заголовку, і не побіжно.
+#   Якщо джерело нічого не віддало, збирач сам пробує Google News за адресою fallback (або home).
+sources:
+  # ---------------------------------------------------------------- зовнішня політика США
+  - id: wh
+    name: Білий дім
+    group: us_fp
+    home: https://www.whitehouse.gov/news/
+    fallback: whitehouse.gov
+    filter: strict
+    weight: 12
+    feeds:
+      - {type: rss, url: "https://www.whitehouse.gov/news/feed/", kind: statement}
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=whitehouse", kind: video}
+    kind_rules: [{pattern: '/presidential-actions/', kind: document}]
+
+  - id: state
+    name: Державний департамент
+    group: us_fp
+    home: https://www.state.gov/press-releases/
+    fallback: state.gov/releases
+    filter: none
+    weight: 10
+    feeds:
+      - {type: rss, url: "https://www.state.gov/rss-feed/press-releases/feed/", kind: statement}
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=statevideo", kind: video, filter: topics}
+
+  - id: war
+    name: Пентагон
+    group: us_fp
+    home: https://www.war.gov/News/
+    fallback: war.gov/News
+    filter: topics
+    weight: 4
+    feeds:
+      - {type: rss, url: "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=20", kind: statement}
+      - {type: rss, url: "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=20", kind: news, filter: strict}
+
+  - id: treasury
+    name: Міністерство фінансів США
+    group: us_fp
+    home: https://home.treasury.gov/news/press-releases
+    fallback: home.treasury.gov/news
+    filter: topics
+    weight: 8
+    feeds:
+      - {type: html, url: "https://home.treasury.gov/news/press-releases", kind: statement, link_pattern: '/news/press-releases/[a-z]{2}\d+'}
+
+  - id: usemb
+    name: Посольство США в Україні
+    group: us_fp
+    home: https://ua.usembassy.gov/
+    filter: none
+    weight: 14
+    feeds:
+      - {type: rss, url: "https://ua.usembassy.gov/feed/", kind: statement}
+
+  - id: cia
+    name: ЦРУ
+    group: us_fp
+    home: https://www.cia.gov/stories/press-releases-and-statements/
+    fallback: cia.gov/stories
+    filter: none
+    feeds:
+      - {type: html, url: "https://www.cia.gov/stories/press-releases-and-statements/", kind: statement, link_pattern: '/stories/story/'}
+
+  - id: odni
+    name: Національна розвідка (ODNI)
+    group: us_fp
+    home: https://www.odni.gov/newsroom/
+    fallback: odni.gov
+    filter: topics
+    feeds:
+      - {type: rss, url: "https://www.odni.gov/feed/", kind: statement}
+
+  - id: dsca
+    name: Defense Security Cooperation Agency
+    group: us_fp
+    home: https://www.dsca.mil/Press-Media/Major-Arms-Sales
+    fallback: dsca.mil
+    filter: none
+    weight: 8
+    feeds:
+      - {type: rss, url: "https://www.dsca.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=700&Site=1509&max=20", kind: document}
+      - {type: rss, url: "https://www.dsca.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=1509&max=20", kind: news}
+
+  - id: sfrc
+    name: Комітет Сенату з міжнародних відносин
+    group: us_fp
+    home: https://www.foreign.senate.gov/press
+    filter: none
+    weight: 8
+    feeds:
+      - {type: gnews, query: "site:foreign.senate.gov when:7d", kind: statement}
+
+  - id: sasc
+    name: Комітет Сенату у справах збройних сил
+    group: us_fp
+    home: https://www.armed-services.senate.gov/press-releases
+    filter: none
+    weight: 5
+    feeds:
+      - {type: gnews, query: "site:armed-services.senate.gov when:7d", kind: statement}
+
+  - id: hfac
+    name: Комітет Палати представників у закордонних справах
+    group: us_fp
+    home: https://foreignaffairs.house.gov/news
+    fallback: foreignaffairs.house.gov
+    filter: none
+    weight: 6
+    feeds:
+      - {type: html, url: "https://foreignaffairs.house.gov/news", kind: statement, link_pattern: '/news/[a-z-]+/[a-z0-9-]{15,}'}
+
+  # ---------------------------------------------------------------- внутрішня політика США
+  - id: fedreg
+    name: Federal Register
+    group: us_dom
+    home: https://www.federalregister.gov/
+    filter: strict
+    feeds:
+      - {type: federal_register, kind: document,
+         agencies: [state-department, foreign-assets-control-office, executive-office-of-the-president, industry-and-security-bureau, trade-representative-office-of-united-states, defense-department]}
+
+  - id: scotus
+    name: Верховний суд США
+    group: us_dom
+    home: https://www.supremecourt.gov/
+    fallback: supremecourt.gov
+    filter: topics
+    feeds:
+      - {type: html, url: "https://www.supremecourt.gov/opinions/slipopinion/{term}", kind: document, link_pattern: '/opinions/\d+pdf/(?!.*diff)', us_dates: true}
+      - {type: html, url: "https://www.supremecourt.gov/publicinfo/press/pressreleases.aspx", kind: statement, link_pattern: '/pressreleases/pr_', max_links: 10}
+
+  - id: congress
+    name: Конгрес США
+    group: us_dom
+    home: https://www.congress.gov/
+    filter: strict
+    feeds:
+      - {type: rss, url: "https://www.govinfo.gov/rss/bills.xml", kind: document}
+      - {type: rss, url: "https://www.govinfo.gov/rss/chrg.xml", kind: document}
+
+  - id: cbo
+    name: Бюджетне управління Конгресу
+    group: us_dom
+    home: https://www.cbo.gov/
+    fallback: cbo.gov/publication
+    filter: topics
+    feeds:
+      - {type: rss, url: "https://www.cbo.gov/publications/all/rss.xml", kind: document}
+
+  # ---------------------------------------------------------------- медіа
+  - id: fox
+    name: Fox News
+    group: media
+    home: https://www.foxnews.com/
+    filter: strict
+    kind_rules: [{pattern: '/opinion/', kind: opinion}, {pattern: '/video/', kind: video}]
+    feeds:
+      - {type: rss, url: "https://moxie.foxnews.com/google-publisher/world.xml", kind: news}
+      - {type: rss, url: "https://moxie.foxnews.com/google-publisher/politics.xml", kind: news}
+
+  - id: nypost
+    name: New York Post
+    group: media
+    home: https://nypost.com/
+    filter: strict
+    weight: -3
+    kind_rules: [{pattern: '/opinion/', kind: opinion}, {pattern: '/video/', kind: video}]
+    feeds:
+      - {type: rss, url: "https://nypost.com/world-news/feed/", kind: news}
+      - {type: rss, url: "https://nypost.com/politics/feed/", kind: news}
+
+  - id: nyt
+    name: The New York Times
+    group: media
+    home: https://www.nytimes.com/
+    filter: strict
+    weight: 4
+    kind_rules: [{pattern: '/opinion/', kind: opinion}, {pattern: '/video/', kind: video}]
+    feeds:
+      - {type: rss, url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", kind: news}
+      - {type: rss, url: "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml", kind: news}
+      - {type: rss, url: "https://rss.nytimes.com/services/xml/rss/nyt/Opinion.xml", kind: opinion}
+
+  - id: wapo
+    name: The Washington Post
+    group: media
+    home: https://www.washingtonpost.com/
+    filter: strict
+    weight: 4
+    kind_rules: [{pattern: '/opinions?/', kind: opinion}, {pattern: '/video/', kind: video}]
+    feeds:
+      - {type: rss, url: "https://feeds.washingtonpost.com/rss/world", kind: news}
+      - {type: rss, url: "https://feeds.washingtonpost.com/rss/politics", kind: news}
+      - {type: rss, url: "https://feeds.washingtonpost.com/rss/opinions", kind: opinion}
+
+  - id: cspan
+    name: C-SPAN
+    group: media
+    home: https://www.c-span.org/
+    filter: strict
+    feeds:
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=CSPAN", kind: video}
+
+  - id: natint
+    name: The National Interest
+    group: media
+    home: https://nationalinterest.org/
+    filter: topics
+    weight: 4
+    feeds:
+      - {type: rss, url: "https://nationalinterest.org/feed", kind: article}
+
+  - id: hill
+    name: The Hill
+    group: media
+    home: https://thehill.com/policy/international/
+    filter: strict
+    weight: 3
+    kind_rules: [{pattern: '/opinion/', kind: opinion}, {pattern: '/video', kind: video}]
+    feeds:
+      - {type: rss, url: "https://thehill.com/policy/international/feed/", kind: news, filter: topics}
+      - {type: rss, url: "https://thehill.com/policy/defense/feed/", kind: news}
+      - {type: rss, url: "https://thehill.com/opinion/international/feed/", kind: opinion, filter: topics}
+
+  - id: fa
+    name: Foreign Affairs
+    group: media
+    home: https://www.foreignaffairs.com/
+    filter: none
+    weight: 10
+    feeds:
+      - {type: rss, url: "https://www.foreignaffairs.com/rss.xml", kind: article}
+
+  - id: fp
+    name: Foreign Policy
+    group: media
+    home: https://foreignpolicy.com/
+    filter: none
+    weight: 8
+    feeds:
+      - {type: rss, url: "https://foreignpolicy.com/feed/", kind: article}
+
+  - id: ap
+    name: Associated Press
+    group: media
+    home: https://apnews.com/world-news
+    filter: strict
+    weight: 4
+    feeds:
+      - {type: gnews, query: "site:apnews.com (Trump OR Rubio OR \"foreign policy\" OR sanctions OR diplomacy OR Ukraine OR NATO OR China OR Iran) when:2d", kind: news}
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=AssociatedPress", kind: video}
+
+  # ---------------------------------------------------------------- Україна
+  - id: opu
+    name: Офіс Президента України
+    group: ua
+    home: https://www.president.gov.ua/news/all
+    fallback: president.gov.ua
+    filter: topics
+    weight: 10
+    feeds:
+      - {type: rss, url: "https://www.president.gov.ua/rss/news/all.rss", kind: statement}
+      - {type: html, url: "https://www.president.gov.ua/videos", kind: video, link_pattern: '/videos/(?!videos-archive)[a-z0-9-]+-\d+$', max_links: 6}
+
+  - id: mfa
+    name: МЗС України
+    group: ua
+    home: https://mfa.gov.ua/news
+    filter: topics
+    weight: 10
+    feeds:
+      - {type: gnews, query: "site:mfa.gov.ua -site:usa.mfa.gov.ua when:3d", lang: uk, kind: statement}
+
+  - id: szru
+    name: СЗРУ
+    group: ua
+    home: https://szru.gov.ua/news-media/news
+    fallback: szru.gov.ua
+    filter: topics
+    weight: 6
+    feeds:
+      - {type: html, url: "https://szru.gov.ua/news-media/news", kind: statement, link_pattern: '/news-media/news/[a-z0-9-]{15,}', max_links: 12, us_dates: true}
+
+  - id: gur
+    name: ГУР МО України
+    group: ua
+    home: https://gur.gov.ua/content/list-of-news.html
+    fallback: gur.gov.ua
+    filter: strict
+    exclude_pattern: '(?i)знищ|уразил|уражен|окупант|пілот|дрон|бойов|полонен|десант'   # бойові зведення — не зовнішня політика
+    feeds:
+      - {type: html, url: "https://gur.gov.ua/content/list-of-news.html", kind: statement, link_pattern: '/content/(?!list-of|dostup-|informatsiia-pro-|povidomlennia-pro-|forma-ta-)[a-z0-9-]{25,}\.html'}
+
+  - id: rada
+    name: Верховна Рада України
+    group: ua
+    home: https://www.rada.gov.ua/news/Novyny/
+    fallback: rada.gov.ua
+    filter: strict
+    weight: 4
+    feeds:
+      - {type: rss, url: "https://www.rada.gov.ua/rss/", kind: statement}
+
+  - id: komzak
+    name: Комітет Ради з питань зовнішньої політики
+    group: ua
+    home: https://komzak.rada.gov.ua/
+    filter: none
+    weight: 8
+    feeds:
+      - {type: html, url: "https://komzak.rada.gov.ua/", kind: statement, link_pattern: '/news/main_news/\d+\.html', max_links: 12}
+
+  - id: uaemb
+    name: Посольство України в США
+    group: ua
+    home: https://usa.mfa.gov.ua/news
+    filter: none
+    weight: 12
+    feeds:
+      - {type: gnews, query: "site:usa.mfa.gov.ua when:14d", lang: uk, kind: statement}
+
+  - id: kmu
+    name: Кабінет Міністрів України
+    group: ua
+    home: https://www.kmu.gov.ua/timeline?&type=posts
+    fallback: kmu.gov.ua/news
+    filter: strict
+    weight: 4
+    feeds:
+      - {type: html, url: "https://www.kmu.gov.ua/", kind: statement, link_pattern: 'kmu\.gov\.ua/news/[a-z0-9-]{15,}', max_links: 25}
+
+  # Telegram-канали додаватимуться так (збирач уже вміє їх читати):
+  # - {id: channel, name: Назва, group: ua, home: "https://t.me/назва", filter: topics, feeds: [{type: telegram, handle: назва, kind: news}]}

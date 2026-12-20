@@ -1,0 +1,7 @@
+requests>=2.32
+brotli>=1.1
+feedparser>=6.0
+beautifulsoup4>=4.12
+pyyaml>=6.0
+tzdata>=2024.1     # часові пояси, якщо їх немає в системі (Windows)
+anthropic>=1.0
