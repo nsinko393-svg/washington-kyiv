@@ -1,11 +1,10 @@
-# Збирач стрічки «Новини» для сторінки index.html.
-# Щодня о 09:00 і 19:00 за Києвом забирає нові публікації з джерел у news/sources.yaml і кладе news.json
-# в окрему гілку news-data (без історії — гілка щоразу перезаписується одним комітом,
-# тож репозиторій не росте, а main і GitHub Pages не чіпаються).
-# Сторінка читає файл звідси: https://raw.githubusercontent.com/<власник>/<репозиторій>/news-data/news.json
+# Збирач стрічки для сторінки index.html.
+# Щодня о 09:00 і 19:00 за Києвом забирає нові матеріали з джерел у news/sources.yaml і додає їх
+# в окрему гілку news-data: news.json (стрічка за тиждень) і archive/РРРР-ММ.json (постійний архів).
+# Гілка зберігає історію, тож будь-яку версію архіву можна відновити. Сторінка сама читає файли з цієї гілки.
 #
 # Секрет ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions) — необовʼязковий:
-# без нього збирач працює без моделі (порядок за часом, теми за ключовими словами).
+# без нього матеріали відбираються за ключовими словами, без оцінки моделлю.
 
 name: Новини
 
@@ -55,15 +54,21 @@ jobs:
         if: steps.when.outputs.skip != '1'
         run: pip install -r news/requirements.txt
 
-      - name: Попередня стрічка (щоб не обробляти вже бачене)
+      - name: Дані попередніх зборів
         if: steps.when.outputs.skip != '1'
         run: |
-          mkdir -p out
-          if git fetch --depth=1 origin news-data 2>/dev/null; then
-            git show origin/news-data:news.json > out/news.json || rm -f out/news.json
+          rc=0; git ls-remote --exit-code --heads origin news-data > /dev/null || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth=1 origin +refs/heads/news-data:refs/remotes/origin/news-data
+            git worktree add -q -B news-data out origin/news-data
+          elif [ "$rc" = 2 ]; then
+            echo "Гілки news-data ще немає — створюємо"
+            git worktree add -q --orphan -b news-data out
+            cp news.json out/ 2>/dev/null || true
           else
-            echo "Гілки news-data ще немає — перший запуск"
+            echo "GitHub не відповів — зупиняємось, щоб не втратити архів"; exit 1
           fi
+          if [ ! -d out/archive ] && [ -d archive ]; then cp -r archive out/; fi   # початковий архів із репозиторію
 
       - name: Збір
         if: steps.when.outputs.skip != '1'
@@ -75,9 +80,8 @@ jobs:
         if: steps.when.outputs.skip != '1'
         run: |
           cd out
-          git init -q -b news-data
           git config user.name "news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add news.json
+          git add -A news.json archive
           git commit -q -m "news $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" news-data
+          git push -q origin news-data   # без -f: архів лише доповнюється
