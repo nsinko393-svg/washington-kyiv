@@ -40,30 +40,43 @@ ul{list-style:none;margin:0;padding:0}
 .ticker span{flex:none;padding:0 48px;font:300 9.6px/11.3px var(--caps);letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap}
 @keyframes run{to{transform:translateX(-25%)}}
 
-/* шапка */
-header{position:sticky;top:0;z-index:20;background:#fff;color:var(--navy)}
-.bar{margin:0 var(--gutter);height:80px;display:grid;grid-template-columns:1fr auto 1fr;gap:0 clamp(8px,2.2vw,32px);align-items:center;border-bottom:1px solid var(--line);transition:height .3s}
+/* шапка: її висота в сторінці стала, тому під час прокрутки нічого не стрибає.
+   Верхні 25px виїжджають за край самі (top:-25px), решта рухається лише через transform — це малює відеокарта */
+header{position:sticky;top:-25px;z-index:20;color:var(--navy);pointer-events:none}
+header>*{pointer-events:auto}
+.bar{position:relative;z-index:1;background:#fff;padding:0 var(--gutter);height:80px;display:grid;grid-template-columns:1fr auto 1fr;gap:0 clamp(8px,2.2vw,32px);align-items:center}
+.bar::after{content:"";position:absolute;inset:auto var(--gutter) 0;border-bottom:1px solid var(--line)}
+.bar>*{transition:transform .3s ease-out}
+header.small .bar>*{transform:translateY(12px)}
+header.small .logo{transform:translateY(12px) scale(.8)}
 .tool{display:inline-flex;align-items:center;gap:12px;padding:12px;min-height:44px;margin-left:-12px;justify-self:start}
 .tool span{opacity:.75}.tool:hover span{opacity:1}
-.tool.r{margin:0 -12px 0 0;justify-self:end}
+.tools{display:flex;justify-self:end;margin-right:-12px}
+.tools .tool{margin:0}
+.tool:disabled{cursor:progress}
+.tool.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fab{position:fixed;right:16px;bottom:16px;z-index:25;width:56px;height:56px;border-radius:50%;background:var(--deep);color:#fff;display:none;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.fab.busy svg{animation:spin 1s linear infinite}
+.fab:disabled{cursor:progress}
+.toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2*var(--gutter));background:var(--deep);color:#fff;padding:14px 22px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast a{text-decoration:underline;text-underline-offset:3px}
 .logo{display:flex;align-items:center;gap:clamp(8px,1.3vw,18px)}
-.logo img{display:block;flex:none;width:auto;height:var(--h);transition:height .3s}
+.logo img{display:block;flex:none;width:auto;height:var(--h)}
 .logo .eagle{--h:clamp(23px,calc(16px + 2.1vw),46px)}
 .logo .tryzub{--h:clamp(28px,calc(21px + 2.1vw),50px)}
-header.small .logo .eagle{--h:clamp(23px,calc(19px + 1vw),34px)}
-header.small .logo .tryzub{--h:clamp(28px,calc(23px + 1vw),38px)}
 .logo small{display:block;margin-top:5px;text-align:center;font:400 clamp(9.5px,calc(9px + .15vw),11px)/1.2 var(--sans);letter-spacing:.3px;color:#5d6470}
 .logo .name{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1vw,10px);font:400 clamp(17px,calc(14px + .9vw),27px)/1 var(--serif);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
 .logo svg{width:.62em;height:.62em;flex:none;fill:var(--red)}
-.nav{height:45px;overflow:hidden;transition:height .3s,opacity .25s}
+.nav{height:45px;overflow:hidden;background:#fff;transition:transform .3s ease-out,visibility .3s}
 .nav ul{display:flex;gap:16px;justify-content:safe center;align-items:center;height:45px;overflow-x:auto;scrollbar-width:none;padding:0 calc(var(--gutter) - 8px)}
 .nav ul::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 .nav li{flex:none}
 .nav button{padding:10px 16px;white-space:nowrap;transition:opacity .25s}
 .nav button:hover{opacity:.75}
 .nav button[aria-current=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-header.small .bar{height:55px}
-header.hide:not(.open) .nav{height:0;opacity:0;visibility:hidden}
+header.hide:not(.open) .nav{transform:translateY(-100%);visibility:hidden}
 
 /* меню */
 .menu{position:absolute;inset:100% 0 auto;background:var(--light);max-height:calc(100dvh - 125px);overflow-y:auto;padding:42px var(--gutter) 48px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 32px}
@@ -160,13 +173,19 @@ footer dt{opacity:.65}footer dd{text-align:right}
 }
 @media(max-width:640px){
   .tool span{display:none}
+  #pullBtn{display:none}
+  .fab:not([hidden]){display:grid}
+  .toast{bottom:84px}
   .bar{height:72px}
+  header{top:-17px}
+  header.small .bar>*{transform:translateY(8px)}
+  header.small .logo{transform:translateY(8px) scale(.92)}
   .nav ul{gap:0;justify-content:flex-start}.nav button{padding:10px 12px;font-size:11px}
   .tabs{justify-content:flex-start}
   .menu{grid-template-columns:minmax(0,1fr);gap:32px}
   .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:350px){.logo{gap:6px}.logo .name{font-size:14.5px;gap:4px}.logo .eagle,header.small .logo .eagle{--h:18px}.logo .tryzub,header.small .logo .tryzub{--h:23px}.logo small{font-size:8.5px}}
+@media(max-width:350px){.logo{gap:6px}.logo .name{font-size:14.5px;gap:4px}.logo .eagle{--h:18px}.logo .tryzub{--h:23px}.logo small{font-size:8.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.ticker div{animation:none}}
 </style>
 </head>
@@ -184,15 +203,25 @@ footer dt{opacity:.65}footer dd{text-align:right}
       <span><span class="name">Вашингтон
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 2.8 8.1h8.6l-7 5.1 2.7 8.2-7.1-5-7.1 5 2.7-8.2-7-5.1h8.6z"/></svg>Київ</span><small>незалежна добірка новин</small></span>
       <img class="tryzub" src="img/tryzub.svg" width="400" height="520" alt=""></a>
-    <button class="tool r" id="findBtn" aria-label="Пошук">
+    <div class="tools">
+    <button class="tool" id="pullBtn" hidden title="Зібрати свіжі новини зараз">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M17 10a7 7 0 1 1-2.05-4.95M17 3v4h-4"/></svg>
+      <span class="caps">Оновити</span>
+    </button>
+    <button class="tool" id="findBtn" aria-label="Пошук">
       <span class="caps">Пошук</span>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6.8"/><path d="m13.5 13.5 5.5 5.5"/></svg>
     </button>
+    </div>
   </div>
   <nav class="nav" aria-label="Типи матеріалів"><ul id="kinds"></ul></nav>
   <div class="menu" id="menu" hidden></div>
 </header>
 <div class="shade" id="shade" hidden></div>
+<button class="fab" id="pullFab" hidden aria-label="Оновити стрічку: зібрати свіжі новини зараз">
+  <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M17 10a7 7 0 1 1-2.05-4.95M17 3v4h-4"/></svg>
+</button>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <section class="topper" id="topper">
   <h1 id="title">Новини</h1>
@@ -371,6 +400,7 @@ function draw(){
   if(!all.length) list.append(el("p",{className:"empty",textContent:st.q?"Нічого не знайдено. Спробуйте інше слово.":`За останні ${D.keep_days} днів тут немає публікацій за темою.`}));
   list.append(...(st.g==="top"?all:all.slice((st.p-1)*per,st.p*per)).map(post),pages(all.length));
 }
+const silent=s=>!s.ok&&!(s.last_ok&&Date.now()-new Date(s.last_ok)<864e5);   // одна осічка не рахується: новини з попередніх зборів на місці
 function chrome(){
   const count=f=>D.items.filter(f).length;
   const li=(t,on,data={})=>{const b=el("button",{textContent:t,on}); Object.assign(b.dataset,data); return el("li",{},b);};
@@ -382,8 +412,8 @@ function chrome(){
   $("fTopics").replaceChildren(...D.topics.map(t=>li(t,()=>only({t}))));
   $("fGroups").replaceChildren(...Object.entries(GROUPS).map(([g,t])=>li(t,()=>go({g,k:"",t:"",s:"",q:""}))));
   /* меню: теми й усі джерела з кількістю матеріалів */
-  const num=(t,n,on,bad)=>el("li",{},el("button",{on},el("span",{},t,bad?el("span",{className:"bad",textContent:"сайт не відповів"}):null),el("i",{textContent:n})));
-  const srcs=g=>el("ul",{},...Object.entries(D.sources).filter(([,s])=>s.group===g).map(([k,s])=>num(s.name,s.items,()=>only({s:k}),!s.ok)));
+  const num=(t,n,on,bad)=>el("li",{},el("button",{on},el("span",{},t,bad?el("span",{className:"bad",textContent:"не відповідає понад добу"}):null),el("i",{textContent:n})));
+  const srcs=g=>el("ul",{},...Object.entries(D.sources).filter(([,s])=>s.group===g).map(([k,s])=>num(s.name,s.items,()=>only({s:k}),silent(s))));
   const h=t=>el("h2",{className:"caps",textContent:t});
   $("menu").replaceChildren(
     el("div",{},h("Архів"),el("ul",{},el("li",{},el("button",{textContent:"Календар новин за днями",on:()=>openDay("","",true)}))),h("Теми"),el("ul",{},...D.topics.map(t=>num(t,count(i=>i.topic===t),()=>only({t}))))),
@@ -397,9 +427,9 @@ function chrome(){
   const line=(hours>16?"Збір затримується, останній — "+when:"Оновлено "+when)+` • ${n} ${plural(n,"матеріал","матеріали","матеріалів")} із ${nSrc} ${plural(nSrc,"джерела","джерел","джерел")} • Наступне оновлення о ${next} за Києвом`;
   $("ticker").replaceChildren(el("div",{},...Array.from({length:8},()=>el("span",{textContent:line}))));
   const arch=Object.values(D.days).reduce((a,b)=>a+b,0);
-  const bad=Object.values(D.sources).filter(s=>!s.ok).length;
+  const bad=Object.values(D.sources).filter(silent).length;
   $("facts").replaceChildren(...[["Розклад",D.schedule_kyiv.join(" і ")+" за Києвом"],["Останній збір",when],[`За ${D.keep_days} днів`,n+" "+plural(n,"матеріал","матеріали","матеріалів")],["В архіві",arch+" "+plural(arch,"матеріал","матеріали","матеріалів")],
-    ["Джерела",bad?`${nSrc-bad} з ${nSrc} відповіли`:nSrc+", усі відповіли"]].flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b})]));
+    ["Джерела",bad?`${nSrc-bad} з ${nSrc} відповіли за добу`:nSrc+", усі відповіли за добу"]].flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b})]));
 }
 
 /* ---------- меню, пошук, шапка ---------- */
@@ -416,31 +446,75 @@ $("findBtn").onclick=()=>{ openMenu(false); if(st.g==="cal") go({g:"top"}); scro
 document.querySelector(".logo").onclick=e=>{ e.preventDefault(); go({g:"top",k:"",t:"",s:"",q:""}); };
 $("find").onsubmit=e=>{ e.preventDefault(); const q=$("q").value.trim(); go(q?{g:"all",k:"",t:"",s:"",q}:{g:"top",q:""},false); };
 let timer; $("q").oninput=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const q=$("q").value.trim(); if(q!==st.q) go(q?{g:"all",q}:{g:"top",q:"",k:"",t:"",s:""},false); },300); };
-let y0=0; addEventListener("scroll",()=>{ const y=scrollY; $("head").classList.toggle("small",y>30);
+let y0=0, small=false; addEventListener("scroll",()=>{ const y=Math.max(0,scrollY);
+  if(small?y<20:y>45) $("head").classList.toggle("small",small=!small);
   if(Math.abs(y-y0)>6){ $("head").classList.toggle("hide",y>200&&y>y0); y0=y; } },{passive:true});
 addEventListener("popstate",()=>{ readState(); draw(); });
 
 /* ---------- дані ----------
    На GitHub Pages свіжий news.json лежить у гілці news-data цього ж репозиторію (її оновлює GitHub Actions);
+   На *.github.io репозиторій видно з адреси, на власному домені — береться з REPO.
    news.json поруч зі сторінкою — запасний варіант і локальний перегляд. */
-async function load(){
-  const urls=["news.json"], m=location.hostname.match(/^([\w-]+)\.github\.io$/i);
-  if(m){ const repo=location.pathname.split("/")[1]||location.hostname; urls.unshift(`https://raw.githubusercontent.com/${m[1]}/${repo}/news-data/news.json`); }
+const REPO="nsinko393-svg/washington-kyiv";
+function repoOf({hostname,pathname}){
+  if(/^(localhost|127\.0\.0\.1|)$/.test(hostname)) return "";
+  const m=hostname.match(/^([\w-]+)\.github\.io$/i); if(!m) return REPO;
+  const dir=pathname.split("/")[1]; return m[1]+"/"+(dir&&!dir.includes(".html")?dir:hostname);
+}
+async function load(sha){
+  const urls=["news.json"], repo=repoOf(location);
+  if(repo) urls.unshift(`https://raw.githubusercontent.com/${repo}/${sha||"news-data"}/news.json`);   // за номером версії — без 5-хвилинного кешу GitHub
   for(const u of urls) try{
     const r=await fetch(u+"?t="+Math.floor(Date.now()/3e5),{cache:"no-cache"});
     if(r.ok){ const d=await r.json(); if(d.version===1){ base=u.slice(0,-"news.json".length); return d; } }
   }catch(e){}
   return null;
 }
-async function refresh(){
-  const d=await load();
+async function refresh(sha){
+  const d=await load(sha);
   if(!d){ if(!D) $("list").replaceChildren(el("p",{className:"empty",textContent:"Не вдалося завантажити новини. Оновіть сторінку трохи згодом."})); return; }
   if(D&&D.generated_at===d.generated_at) return;
   d.items=d.items.filter(i=>d.sources[i.s]); D=d; months.clear(); D.keep_days??=7;
   if(!D.days){ D.days={}; for(const i of d.items.toReversed()){ const k=kyivDay.format(new Date(i.at)); D.days[k]=(D.days[k]||0)+1; } }
   byId=new Map(d.items.map(i=>[i.id,i])); chrome(); draw();
 }
-readState(); refresh(); setInterval(refresh,15*60*1000);
+/* ---------- кнопка «Оновити»: збір запускає посередник (worker/refresh.js), бо ключа доступу до GitHub на сторінці бути не може ---------- */
+const REFRESH="";   // адреса посередника на Cloudflare, напр. https://washington-kyiv.ІМʼЯ.workers.dev
+let toastTimer, pulling=false;
+function toast(text,keep){
+  clearTimeout(toastTimer); const t=$("toast"); t.textContent=text; t.hidden=false;
+  if(!keep) toastTimer=setTimeout(()=>t.hidden=true,7000);
+}
+const ask=(method,path)=>fetch(REFRESH+path,{method,cache:"no-store"}).then(r=>r.json()).catch(()=>({state:"error",reason:"network"}));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SAY={token:"Кнопка тимчасово не працює: у посередника закінчився ключ доступу до GitHub.",network:"Не вдалося звʼязатися з сервером оновлення. Спробуйте трохи згодом.",
+  limit:"На сьогодні ліміт ручних оновлень вичерпано. Стрічка оновиться за розкладом.",fail:"Збір не вдався. Спробуйте ще раз за кілька хвилин."};
+async function pull(start){
+  if(pulling||!D) return; pulling=true;
+  const btns=[$("pullBtn"),$("pullFab")]; for(const b of btns){ b.disabled=true; b.classList.add("busy"); }
+  const had=new Set(D.items.map(i=>i.id)), report=()=>{ const n=D.items.filter(i=>!had.has(i.id)).length;
+    toast(n?`Готово: ${n} ${plural(n,"новий матеріал","нові матеріали","нових матеріалів")}.`:"Готово: стрічка актуальна, нових матеріалів поки немає."); };
+  try{
+    const r=start||await ask("POST","/run");
+    if(r.state==="error"){ toast(SAY[r.reason]||SAY.network); return; }
+    if(r.state==="fresh"||r.state==="limit"){ await refresh(r.sha); r.state==="limit"?toast(SAY.limit):report(); return; }
+    toast("Збираю свіжі новини з усіх джерел. Це займає 2–3 хвилини, сторінку можна гортати.",true);
+    for(let t0=Date.now(), idle=0; Date.now()-t0<12*60e3;){
+      await sleep(10e3);
+      const s=await ask("GET","/status");
+      if(s.sha&&s.sha!==r.sha){ await refresh(s.sha); report(); return; }
+      idle=s.state==="idle"?idle+1:0;
+      if(idle>=4){ toast(SAY.fail); return; }   // збір так і не зʼявився або завершився без нових даних
+    }
+    toast(SAY.fail);
+  }finally{ pulling=false; for(const b of btns){ b.disabled=false; b.classList.remove("busy"); } }
+}
+if(REFRESH){
+  for(const b of [$("pullBtn"),$("pullFab")]){ b.hidden=false; b.onclick=()=>pull(); }
+  ask("GET","/status").then(s=>{ if(s.state==="running") pull(s); });   // збір уже йде — показати, коли закінчиться
+}
+
+readState(); refresh(); setInterval(()=>pulling||refresh(),15*60*1000);
 }
 </script>
 </body>

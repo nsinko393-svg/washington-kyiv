@@ -21,10 +21,11 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -90,12 +91,20 @@ def norm_title(t: str) -> str:
     return re.sub(r"[^\w ]+", " ", t.lower()).strip()
 
 
-def get(url: str) -> requests.Response:
-    r = requests.get(url, headers=UA, timeout=TIMEOUT)
-    if r.status_code == 429:   # просять зачекати — чекаємо й пробуємо ще раз, один раз
-        wait = r.headers.get("retry-after", "")
-        time.sleep(min(int(wait) if wait.isdigit() else 30, 90))
-        r = requests.get(url, headers=UA, timeout=TIMEOUT)
+def get(url: str, waits=(20,)) -> requests.Response:
+    """Сервер перевантажений чи просить зачекати (429, 5xx), або звʼязок урвався — чекаємо й пробуємо ще раз."""
+    for wait in (*waits, None):
+        try:
+            r = requests.get(url, headers=UA, timeout=TIMEOUT)
+        except (requests.ConnectionError, requests.Timeout):
+            if wait is None:
+                raise
+            time.sleep(5)
+            continue
+        if wait is None or r.status_code not in (429, 500, 502, 503, 504):
+            break
+        after = r.headers.get("retry-after", "")
+        time.sleep(min(int(after), 90) if after.isdigit() else wait)
     r.raise_for_status()
     if "charset" not in r.headers.get("content-type", "").lower():
         r.encoding = "utf-8"   # без charset requests вгадує latin-1 і псує кирилицю
@@ -134,9 +143,9 @@ def find_date(text: str, us_dates: bool = False) -> dt.datetime | None:
 
 
 # ---------------------------------------------------------------- читання джерел
-def fetch_rss(feed: dict) -> list[dict]:
+def fetch_rss(feed: dict, waits=(20,)) -> list[dict]:
     out = []
-    for e in feedparser.parse(get(feed["url"]).content).entries:
+    for e in feedparser.parse(get(feed["url"], waits).content).entries:
         if not e.get("link"):
             continue
         t = e.get("published_parsed") or e.get("updated_parsed")
@@ -146,11 +155,39 @@ def fetch_rss(feed: dict) -> list[dict]:
     return out
 
 
+GOOGLE = threading.Lock()
+google = {"last": 0.0, "down": False}
+
+
+def google_rss(url: str) -> list[dict]:
+    """Google News відмовляє, коли запити йдуть пачкою, тому звертаємось по черзі з паузою.
+    Якщо й після очікування не відповів — решту запитів цього збору робимо без повторів."""
+    with GOOGLE:
+        time.sleep(max(0.0, google["last"] + 4 - time.time()))
+        try:
+            return fetch_rss({"url": url}, () if google["down"] else (25, 60))
+        except Exception:
+            google["down"] = True
+            raise
+        finally:
+            google["last"] = time.time()
+
+
+def fetch_bing(feed: dict) -> list[dict]:
+    """Bing News за адресою сайту; посилання веде через bing.com, справжнє — у параметрі url."""
+    out = fetch_rss({"url": f"https://www.bing.com/news/search?q={quote(feed['query'])}&qft=sortbydate%3d%221%22&format=rss"})
+    for it in out:
+        it["url"] = (parse_qs(urlsplit(it["url"]).query).get("url") or [it["url"]])[0]
+        it["title"] = re.sub(r"(\s*\.{3}|…)$", "…", it["title"])
+    host = re.search(r"site:([\w.-]+)", feed["query"])
+    return [x for x in out if not host or urlsplit(x["url"]).netloc.endswith(host[1])]
+
+
 def fetch_gnews(feed: dict) -> list[dict]:
     """Google News за адресою сайту. Заголовок приходить як «Назва - Видання», інколи з датою на початку."""
     loc = "hl=uk&gl=UA&ceid=UA:uk" if feed.get("lang") == "uk" else "hl=en-US&gl=US&ceid=US:en"
     out = []
-    for it in fetch_rss({"url": f"https://news.google.com/rss/search?q={quote(feed['query'])}&{loc}"}):
+    for it in google_rss(f"https://news.google.com/rss/search?q={quote(feed['query'])}&{loc}"):
         t = re.sub(r"^\[20\d\d-\d\d-\d\d\]\s*", "", it["title"])
         it["title"] = re.sub(r"(^|\s)[-–|]\s[^-–|]{2,90}$", "", t).strip()
         it["lead"] = ""   # тут лише повтор заголовка
@@ -214,38 +251,50 @@ def fetch_telegram(feed: dict) -> list[dict]:
         lines = [re.sub(r"^[^\w«\"„(]+", "", ln).strip() for ln in el.get_text().splitlines()]
         lines = [ln for ln in lines if len(ln) > 2]
         if lines:
-            out.append({"url": f"https://t.me/{m['data-post']}", "title": clean_text(lines[0], 200),
-                        "lead": clean_text(" ".join(lines[1:]), LEAD_MAX), "at": parse_iso(tm["datetime"])})
+            head = re.match(r".{30,}?[.!?…](?=\s+[A-ZА-ЯІЇЄҐ«\"])", lines[0]) if len(lines[0]) > 140 else None   # довгий абзац — лише перше речення
+            title = re.sub(r"(?<!\.)[.:]$", "", head[0] if head else lines[0])
+            out.append({"url": f"https://t.me/{m['data-post']}", "title": clean_text(title, 200),
+                        "lead": clean_text(" ".join(lines if head else lines[1:]), LEAD_MAX), "at": parse_iso(tm["datetime"])})
     return out
 
 
-FETCHERS = {"rss": fetch_rss, "gnews": fetch_gnews, "html": fetch_html,
+FETCHERS = {"rss": fetch_rss, "gnews": fetch_gnews, "bing": fetch_bing, "html": fetch_html,
             "federal_register": fetch_federal_register, "telegram": fetch_telegram}
 
 
+VIA = {"gnews": "Google News", "bing": "Bing News", "telegram": "офіційного Telegram-каналу"}
+
+
 def fetch_source(src: dict) -> tuple[list[dict], str | None]:
-    """Усі стрічки джерела. Якщо сайт нічого не віддав — пробуємо Google News за його адресою."""
+    """Усі стрічки джерела. Якщо котрась не відповіла — пробуємо запасні: спершу з backup за порядком, далі Google News."""
     got, errs = [], []
-    for feed in src["feeds"]:
+
+    def read(feed: dict) -> int:
         try:
             items = FETCHERS[feed["type"]](feed)
-            for it in items:
-                it["kind"], it["filter"] = feed.get("kind", "news"), feed.get("filter", src.get("filter", "topics"))
-                it["us_dates"] = feed.get("us_dates", False)
-            got += items
         except Exception as e:  # noqa: BLE001 — одна стрічка не має валити джерело
             errs.append(f"{feed['type']}: {type(e).__name__}: {str(e)[:110]}")
+            return 0
+        for it in items:
+            it["kind"], it["filter"] = feed.get("kind", "news"), feed.get("filter", src.get("filter", "topics"))
+            it["us_dates"] = feed.get("us_dates", False)
+        got.extend(items)
+        return len(items)
+
+    for feed in src["feeds"]:
+        read(feed)
     note = "; ".join(errs) or None
-    if errs and src.get("fallback"):   # хоч одна стрічка сайту закрита — добираємо з Google News
-        feed = {"query": f"site:{src['fallback']} when:7d", "lang": "uk" if src["group"] == "ua" else "en"}
-        extra = fetch_gnews(feed)
-        for it in extra:
-            it["kind"], it["filter"] = src["feeds"][0].get("kind", "news"), src.get("filter", "topics")
-        got += extra
-        note = f"узято з Google News, бо сайт не відповів ({note})"
-    elif errs and not got:
-        raise RuntimeError(note)
-    if note:
+    if errs:
+        kind = {"kind": src["feeds"][0].get("kind", "news")}
+        spare = [{**kind, **f} for f in src.get("backup", [])]
+        if src.get("fallback"):
+            spare.append({**kind, "type": "gnews", "query": f"site:{src['fallback']} when:7d", "lang": "uk" if src["group"] == "ua" else "en"})
+        via = next((VIA[f["type"]] for f in spare if read(f)), None)
+        note = "; ".join(errs)
+        if via:
+            note = f"узято з {via}, бо сайт не відповів ({note})"
+        elif not got:
+            raise RuntimeError(note)
         log(f"[{src['id']}] {note}")
     return got, note
 
@@ -551,10 +600,11 @@ def main() -> int:
         titles.append((nt, it))
         cand.append(it)
 
-    # 4. добовий ліміт: за день не більше per_day, уранці — не більше morning
+    # 4. добовий ліміт: за день не більше per_day, до 14:00 — разом не більше morning (решта — на вечір).
+    #    Ручні запуски кнопкою «Оновити» рахуються в той самий ліміт.
     quota = max(0, lim["per_day"] - by_day.get(today, 0))
     if prev and now.astimezone(KYIV).hour < 14:
-        quota = min(quota, lim["morning"])
+        quota = min(quota, max(0, lim["morning"] - by_day.get(today, 0)))
 
     def age(x):
         return (now - (parse_iso(x["at"]) if isinstance(x["at"], str) else x["at"])).total_seconds() / 3600

@@ -4,7 +4,7 @@ schedule_kyiv: ["09:00", "19:00"]   # підпис на сторінці; сам
 limits:
   home: 15            # скільки матеріалів на головній (і на одній сторінці списку)
   per_day: 100        # більше за добу не беремо — ні на сайт, ні на оцінку моделлю
-  morning: 50         # скільки з добового ліміту може забрати ранковий збір, щоб лишилося на вечір
+  morning: 50         # скільки з добового ліміту можна забрати до 14:00 (разом з ручними оновленнями), щоб лишилося на вечір
   per_source_run: 8   # максимум з одного джерела за один збір
 keep_days: 7          # скільки днів матеріал видно у вкладці «Усі» й розділах; архів (календар) зберігається назавжди
 first_run_days: 7     # за скільки днів брати матеріали під час найпершого збору
@@ -89,6 +89,7 @@ sources:
     group: us_fp
     home: https://www.whitehouse.gov/news/
     fallback: whitehouse.gov
+    backup: [{type: bing, query: "site:whitehouse.gov"}]
     filter: strict
     weight: 12
     feeds:
@@ -101,6 +102,7 @@ sources:
     group: us_fp
     home: https://www.state.gov/press-releases/
     fallback: state.gov/releases
+    backup: [{type: bing, query: "site:state.gov"}]
     filter: none
     weight: 10
     feeds:
@@ -133,6 +135,7 @@ sources:
     group: us_fp
     home: https://ua.usembassy.gov/
     fallback: ua.usembassy.gov
+    backup: [{type: telegram, handle: usembkyiv, filter: topics}]   # канал указано на сайті посольства
     filter: none
     weight: 14
     feeds:
@@ -180,6 +183,7 @@ sources:
     name: Комітет Сенату у справах збройних сил
     group: us_fp
     home: https://www.armed-services.senate.gov/press-releases
+    exclude_pattern: '^(S|H\.?R)\.\s?\d+'   # голі номери законопроєктів
     filter: none
     weight: 5
     feeds:
@@ -333,7 +337,9 @@ sources:
     filter: strict
     weight: 4
     feeds:
-      - {type: gnews, query: "site:apnews.com (Trump OR Rubio OR \"foreign policy\" OR sanctions OR diplomacy OR Ukraine OR NATO OR China OR Iran) when:2d", kind: news}
+      - {type: bing, query: "site:apnews.com Trump foreign policy", kind: news}
+      - {type: bing, query: "site:apnews.com Ukraine Russia", kind: news}
+      - {type: bing, query: "site:apnews.com China Iran sanctions", kind: news}
       - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=AssociatedPress", kind: video}
 
   # ---------------------------------------------------------------- Україна
@@ -342,11 +348,12 @@ sources:
     group: ua
     home: https://www.president.gov.ua/news/all
     fallback: president.gov.ua
+    backup: [{type: telegram, handle: OP_UA}, {type: bing, query: "site:president.gov.ua"}]
     filter: topics
     weight: 10
     feeds:
       - {type: rss, url: "https://www.president.gov.ua/rss/news/all.rss", kind: statement}
-      - {type: html, url: "https://www.president.gov.ua/videos", kind: video, link_pattern: '/videos/(?!videos-archive)[a-z0-9-]+-\d+$', max_links: 6}
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=PresidentGovUa", kind: video}
 
   - id: mfa
     name: МЗС України
@@ -354,14 +361,17 @@ sources:
     home: https://mfa.gov.ua/news
     filter: topics
     weight: 10
+    backup: [{type: telegram, handle: Ukraine_MFA}]
     feeds:
       - {type: gnews, query: "site:mfa.gov.ua -site:usa.mfa.gov.ua when:3d", lang: uk, kind: statement}
+      - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=UkraineMFA", kind: video}
 
   - id: szru
     name: СЗРУ
     group: ua
     home: https://szru.gov.ua/news-media/news
     fallback: szru.gov.ua
+    backup: [{type: telegram, handle: FISUkraine}]   # канал указано на сайті служби
     filter: topics
     weight: 6
     feeds:
@@ -372,6 +382,7 @@ sources:
     group: ua
     home: https://gur.gov.ua/content/list-of-news.html
     fallback: gur.gov.ua
+    backup: [{type: telegram, handle: DIUkraine}]
     filter: strict
     exclude_pattern: '(?i)знищ|уразил|уражен|окупант|пілот|дрон|бойов|полонен|десант'   # бойові зведення — не зовнішня політика
     feeds:
@@ -382,6 +393,7 @@ sources:
     group: ua
     home: https://www.rada.gov.ua/news/Novyny/
     fallback: rada.gov.ua
+    backup: [{type: telegram, handle: verkhovnaradaukrainy}]
     filter: strict
     weight: 4
     feeds:
