@@ -479,7 +479,7 @@ async function refresh(sha){
   byId=new Map(d.items.map(i=>[i.id,i])); chrome(); draw();
 }
 /* ---------- кнопка «Оновити»: збір запускає посередник (worker/refresh.js), бо ключа доступу до GitHub на сторінці бути не може ---------- */
-const REFRESH="";   // адреса посередника на Cloudflare, напр. https://washington-kyiv.ІМʼЯ.workers.dev
+const REFRESH="https://washington-kyiv.tankobantik.workers.dev";   // посередник на Cloudflare (worker/refresh.js)
 let toastTimer, pulling=false;
 function toast(text,keep){
   clearTimeout(toastTimer); const t=$("toast"); t.textContent=text; t.hidden=false;
@@ -487,7 +487,7 @@ function toast(text,keep){
 }
 const ask=(method,path)=>fetch(REFRESH+path,{method,cache:"no-store"}).then(r=>r.json()).catch(()=>({state:"error",reason:"network"}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const SAY={token:"Кнопка тимчасово не працює: у посередника закінчився ключ доступу до GitHub.",network:"Не вдалося звʼязатися з сервером оновлення. Спробуйте трохи згодом.",
+const SAY={no_token:"Кнопка тимчасово не працює: посереднику не передано ключ доступу до GitHub.",token:"Кнопка тимчасово не працює: у посередника закінчився ключ доступу до GitHub.",network:"Не вдалося звʼязатися з сервером оновлення. Спробуйте трохи згодом.",
   limit:"На сьогодні ліміт ручних оновлень вичерпано. Стрічка оновиться за розкладом.",fail:"Збір не вдався. Спробуйте ще раз за кілька хвилин."};
 async function pull(start){
   if(pulling||!D) return; pulling=true;
