@@ -1,6 +1,7 @@
 # Збирач стрічки для сторінки index.html.
 # Щодня о 09:00 і 19:00 за Києвом забирає нові матеріали з джерел у news/sources.yaml і додає їх
 # в окрему гілку news-data: news.json (стрічка за тиждень) і archive/РРРР-ММ.json (постійний архів).
+# Позачергово збір запускає кнопка «Оновити» на сайті — через посередника worker/refresh.js.
 # Гілка зберігає історію, тож будь-яку версію архіву можна відновити. Сторінка сама читає файли з цієї гілки.
 #
 # Секрет ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions) — необовʼязковий:
@@ -10,12 +11,11 @@ name: Новини
 
 on:
   schedule:
-    # Час тут в UTC, а Київ узимку UTC+2, улітку UTC+3. Тому два розклади, і крок «Чи наш час»
-    # пропускає той, що зараз не відповідає 09:00 і 19:00 за Києвом.
-    # GitHub може запускати із запізненням на 5–30 хв.
-    - cron: "0 7,17 * * *"   # зима (UTC+2): 09:00 і 19:00 за Києвом
-    - cron: "0 6,16 * * *"   # літо (UTC+3): 09:00 і 19:00 за Києвом
-  workflow_dispatch: {}   # кнопка «Run workflow» у вкладці Actions — запустити вручну
+    # Запуски рівно на початку години GitHub відкладає на години, тому розклад — у «тихі» хвилини,
+    # кілька разів після 09:00 і 19:00 за Києвом. Збирає лише перший, що встигне; решта за кілька секунд
+    # бачать, що свіже вже зібране, і нічого не роблять. Час в UTC: так покрито і зимовий (UTC+2), і літній (UTC+3) час.
+    - cron: "7,22,37,52 6-10,16-20 * * *"
+  workflow_dispatch: {}   # кнопка «Run workflow» в Actions і кнопка «Оновити» на сайті
 
 permissions:
   contents: write
@@ -31,13 +31,24 @@ jobs:
     steps:
       - name: Чи наш час
         id: when
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          off=$(TZ=Europe/Kyiv date +%z)
-          sched="${{ github.event.schedule }}"
-          skip=0
-          if [ "$sched" = "0 7,17 * * *" ] && [ "$off" != "+0200" ]; then skip=1; fi
-          if [ "$sched" = "0 6,16 * * *" ] && [ "$off" != "+0300" ]; then skip=1; fi
-          echo "Київ $off, розклад '$sched', пропустити: $skip"
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          last=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/branches/news-data" \
+                 | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["commit"]["committer"]["date"])' 2>/dev/null || echo "")
+          skip=$(LAST="$last" python3 - <<'PY'
+          import datetime as dt, os
+          from zoneinfo import ZoneInfo
+          now = dt.datetime.now(ZoneInfo("Europe/Kyiv"))
+          slots = [now.replace(hour=h, minute=0, second=0, microsecond=0) - dt.timedelta(days=d) for d in (0, 1) for h in (9, 19)]
+          start = max(s for s in slots if s <= now)          # останні 09:00 чи 19:00 за Києвом
+          last = os.environ["LAST"]
+          done = bool(last) and dt.datetime.fromisoformat(last.replace("Z", "+00:00")) >= start
+          print(1 if done else 0)
+          PY
+          )
+          echo "Київ $(TZ=Europe/Kyiv date '+%F %R'), останній збір: ${last:-ще не було}, пропустити: $skip"
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v5
