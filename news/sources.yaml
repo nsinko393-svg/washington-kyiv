@@ -20,6 +20,7 @@ interests:
   - "Зовнішня політика США: рішення Білого дому, Держдепу, Пентагону, Мінфіну, Конгресу щодо інших країн"
   - "Американсько-українські відносини, війна росії проти України, мирні переговори, військова допомога"
   - "Санкції, торговельні угоди, мита, експортний контроль"
+  - "Куба: дії США, події на острові, реакція посольств, інших держав, ООН і американських медіа"
   - "Дипломатія: зустрічі й переговори лідерів та міністрів, договори, саміти, міжнародні організації"
   - "Міжнародна безпека: НАТО, Китай і Тайвань, Близький Схід, Іран, КНДР, розвідка, продаж озброєнь"
   - "Зовнішня політика України та її міжнародні партнерства"
@@ -27,6 +28,9 @@ interests:
 # Теми. Матеріал потрапляє у стрічку, лише якщо зачіпає хоча б одну (крім джерел із filter: none).
 #   words — початок слова без урахування регістру; abbr — ціле слово з урахуванням регістру.
 topics:
+  Куба:   # зараз у центрі уваги, див. focus нижче
+    words: [cuba, havana, díaz-canel, diaz-canel, guantanamo, guantánamo, la habana, кубинськ, кубинц, кубинец, діас-канел, гуантанамо]
+    abbr: [Куба, Куби, Кубі, Кубу, Кубою, Гавана, Гавани, Гавані, Гавану, Гаваною]   # цілі слова, бо є ще Кубань, кубок і гавань
   Україна:
     words: [ukrain, kyiv, kiev, zelensk, crimea, donbas, donetsk, zaporizh, sybiha, umerov,
             мирн переговор, мирний план, мирного плану, мирна угод, мирної угод, припинення вогню, перемир, гаранті безпеки, гарантій безпеки,
@@ -50,9 +54,9 @@ topics:
             європ, євросоюз, єврокоміс, альянс, німеччин, франці, британі, польщ, італі, угорщин, серб, балт, литв, латві, естоні, фінлянд, швеці, норвегі, данськ, гренланді, нідерланд, румун, молдов, болгар, вірмені, азербайдж, грузі, ватикан]
     abbr: [NATO, EU, "E.U.", UK, "U.K.", НАТО, ЄС, ОБСЄ, OSCE]
   Західна півкуля:
-    words: [venezuel, maduro, caracas, cuba, havana, mexico, sheinbaum, canada, canadian, carney, colombia, petro, brazil, lula, argentin, milei, panama, haiti, ecuador, peru,
+    words: [venezuel, maduro, caracas, mexico, sheinbaum, canada, canadian, carney, colombia, petro, brazil, lula, argentin, milei, panama, haiti, ecuador, peru,
             nicaragua, honduras, guatemala, salvador, chile, bolivia, latin america, western hemisphere, caribbean, bahamian, bahamas,
-            венесуел, мадуро, куб, мексик, канад, колумбі, бразил, аргентин, латинськ америк]
+            венесуел, мадуро, мексик, канад, колумбі, бразил, аргентин, латинськ америк]
   Африка:
     words: [africa, nigeria, sudan, somali, ethiopia, congo, kenya, rwanda, libya, sahel, mali's, niger, uganda, morocco, algeria, tunisia, mozambique, eritrea,
             африк, нігері, судан, сомалі, ефіопі, конго, кені, руанд, лівії, марокко]
@@ -71,16 +75,29 @@ topics:
             дипломат, посол, посла, послом, посольств, міністр закордон, міністерств закордон, зовнішньополіт, зовнішньої політик, зовнішня політик, міжнародн, міжпарламент, саміт, двосторон, стратегічн партнер, партнер, президент сша, сполучен штат, трамп, рубіо, вітков, конгрес, оон, меморандум, союзник, делегаці, ратифік, приєднання до конвенц]
     abbr: [UN, "U.N.", G7, G20, США, МЗС, ООН, USAID, BRICS, БРІКС]
 
+# Тема в центрі уваги: має власний розділ у верхньому меню сайту. Якщо вона в заголовку, матеріал потрапляє саме туди.
+# Щоб змінити її, назвіть тут іншу тему зі списку вище; щоб прибрати розділ — видаліть блок focus.
+# who + verbs / always — як упізнати в заголовку реакцію інших держав, посольств і міжнародних організацій.
+focus:
+  topic: Куба
+  who: ["cuba(?:n|'s) (?:president|foreign minister|fm|government|ambassador|un ambassador|embassy)", díaz-canel, diaz-canel, china, chinese, beijing, russia, putin, kremlin, moscow, mexic, sheinbaum, canad, carney, brazil, lula, colombia, argentin, milei, chile, venezuel, nicaragua, bolivia, panama, trinidad, jamaica, bahama, haiti, caribbean, latin america,
+        spain, spanish, france, french, macron, le pen, german, ital, meloni, uk, britain, british, irish, ireland, european, eu, nato, turkey, türkiye, india, japan, vietnam, south africa, namibia, iran, israel, qatar, ukrain, zelensk, australia, foreign governments, allies, nations, bishops]
+  verbs: [condemn, denounc, react, respond, reject, criticiz, slam, blast, warn, urge, 'call(?:s|ed)?\b', ask, 'den(?:y|ies|ied)', worr, throws, express, voice, 'back(?:s|ed)?\b', support, defend, pledge, demand, vow, say, said, withdraw, pull, downgrade, sever, cut, suspend, evacuat, offer, welcome, oppose, question, distance, split, 'casts? doubt']
+  always: ['^cuba (?:warns?|severs?|suspends?|responds?|vows?|rejects?|condemns?|denounces?|denies|calls|asks|says)', embass, diplomat, guterres, 'world leaders?', world governments, 'world reacts?', 'global (?:reaction|condemnation|outcry)', 'international (?:reaction|condemnation|outcry)', united nations, 'u\.?n\.? (?:chief|secretary|security|general|human|rights|experts?)', security council, caricom, pope, vatican]
+  exclude: [waltz, former us ambassador]
+
 # Заголовки з цими словами відкидаємо (початки слів, без урахування регістру).
 exclude_words: [football, soccer, nfl, nba, world cup, olympic, box office, celebrity, recipe, horoscope, royal family, meghan, kardashian, shark attack, crossword, wordle, fashion week, dear abby, obituary,
                 best photos, week in pictures, quiz, podcast episode, newsletter, gift guide, travel tips, open phones, open forum, "what in the world?",
                 футбол, спорт, гороскоп, погода, вакансі, конкурс, зайнятт посад, хвилина мовчання, вітаю, вітання, з днем]
 
-# Джерела. group: us_fp (зовнішня політика США) | us_dom (внутрішня) | media | ua (Україна).
+# Джерела. group: us_fp (зовнішня політика США) | us_dom (внутрішня) | media | ua (Україна) | world (посольства й інші держави).
 #   feeds.type: rss | gnews (Google News за адресою сайту — для сайтів, закритих від автоматичних запитів) |
 #               html (сторінка-список) | federal_register | telegram (handle: назва каналу)
 #   kind: statement Заява | news Новина | article Стаття | opinion Колонка | document Документ | video Відео
-#   filter: none — усе; topics — хоча б один збіг теми; strict — тема має бути в заголовку, і не побіжно.
+#   filter: none — усе; topics — хоча б один збіг теми; strict — тема має бути в заголовку, і не побіжно;
+#           focus — лише те, де в заголовку тема в центрі уваги (focus вище).
+#   per_run: менша за загальну межа матеріалів за один збір.
 #   Якщо джерело нічого не віддало, збирач сам пробує Google News за адресою fallback (або home).
 sources:
   # ---------------------------------------------------------------- зовнішня політика США
@@ -334,13 +351,143 @@ sources:
     name: Associated Press
     group: media
     home: https://apnews.com/world-news
+    exclude_pattern: '\b(EEUU|ataques?|según|tras)\b'   # іспаномовні дублі
     filter: strict
     weight: 4
     feeds:
       - {type: bing, query: "site:apnews.com Trump foreign policy", kind: news}
       - {type: bing, query: "site:apnews.com Ukraine Russia", kind: news}
       - {type: bing, query: "site:apnews.com China Iran sanctions", kind: news}
+      - {type: bing, query: "site:apnews.com Cuba", kind: news, filter: focus}
       - {type: rss, url: "https://www.youtube.com/feeds/videos.xml?user=AssociatedPress", kind: video}
+
+  # американські медіа, з яких беремо лише тему в центрі уваги
+  - id: npr
+    name: NPR
+    group: media
+    home: https://www.npr.org/sections/world/
+    filter: focus
+    per_run: 4
+    weight: 2
+    backup: [{type: bing, query: "site:npr.org Cuba"}]
+    feeds:
+      - {type: rss, url: "https://feeds.npr.org/1004/rss.xml", kind: news}
+
+  - id: cbs
+    name: CBS News
+    group: media
+    home: https://www.cbsnews.com/world/
+    filter: focus
+    per_run: 4
+    kind_rules: [{pattern: '/video/', kind: video}]
+    backup: [{type: bing, query: "site:cbsnews.com Cuba"}]
+    feeds:
+      - {type: rss, url: "https://www.cbsnews.com/latest/rss/world", kind: news}
+
+  - id: politico
+    name: Politico
+    group: media
+    home: https://www.politico.com/
+    filter: focus
+    per_run: 4
+    weight: 2
+    feeds:
+      - {type: rss, url: "https://rss.politico.com/defense.xml", kind: news}
+      - {type: bing, query: "site:politico.com Cuba", kind: news}
+
+  - id: miami
+    name: Miami Herald
+    group: media
+    home: https://www.miamiherald.com/news/nation-world/world/americas/cuba/
+    filter: focus
+    per_run: 4
+    kind_rules: [{pattern: '/opinion/', kind: opinion}]
+    feeds:
+      - {type: bing, query: "site:miamiherald.com Cuba", kind: news}
+
+  # ---------------------------------------------------------------- посольства й інші держави: реакції на тему в центрі уваги
+  - id: usembcu
+    name: Посольство США на Кубі
+    group: world
+    home: https://cu.usembassy.gov/
+    filter: none
+    weight: 16
+    backup: [{type: gnews, query: "site:cu.usembassy.gov when:7d"}, {type: bing, query: "site:cu.usembassy.gov"}]
+    feeds:
+      - {type: rss, url: "https://cu.usembassy.gov/feed/", kind: statement}
+
+  - id: cubamfa
+    name: МЗС і посольства Куби
+    group: world
+    home: https://misiones.cubaminrex.cu/en
+    filter: focus
+    per_run: 3
+    weight: 10
+    feeds:   # RSS сайту не читається: сервер віддає неповний сертифікат
+      - {type: gnews, query: "site:misiones.cubaminrex.cu when:3d", kind: statement}
+
+  - id: un
+    name: ООН
+    group: world
+    home: https://news.un.org/en/news/region/americas
+    filter: focus
+    per_run: 4
+    weight: 14
+    feeds:
+      - {type: rss, url: "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml", kind: news}
+      - {type: rss, url: "https://press.un.org/en/rss.xml", kind: statement}
+      - {type: bing, query: "site:news.un.org/en Cuba", kind: news}
+
+  - id: canmfa
+    name: МЗС Канади
+    group: world
+    home: https://www.canada.ca/en/global-affairs.html
+    fallback: canada.ca/en/global-affairs/news
+    filter: focus
+    weight: 14
+    feeds:
+      - {type: rss, url: "https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofforeignaffairstradeanddevelopment&sort=publishedDate&orderBy=desc&pick=50&format=atom", kind: statement}
+
+  - id: mexmfa
+    name: МЗС Мексики
+    group: world
+    home: https://www.gob.mx/sre/es/archivo/prensa
+    fallback: gob.mx/sre/prensa
+    filter: focus
+    weight: 14
+    feeds:
+      - {type: html, url: "https://www.gob.mx/sre/archivo/prensa", kind: statement, link_pattern: '/sre/prensa/[a-z0-9-]{15,}', in_script: true}
+
+  - id: chnmfa
+    name: МЗС Китаю
+    group: world
+    home: https://www.mfa.gov.cn/eng/xw/fyrbt/
+    fallback: mfa.gov.cn/eng
+    filter: focus
+    weight: 14
+    feeds:
+      - {type: html, url: "https://www.mfa.gov.cn/eng/xw/fyrbt/fyrbt/", kind: statement, link_pattern: '/fyrbt/20\d{4}/t\d+_\d+\.html'}
+
+  - id: ukmfa
+    name: МЗС Великої Британії
+    group: world
+    home: https://www.gov.uk/government/organisations/foreign-commonwealth-development-office
+    exclude_pattern: '(?i)someone dies|victims of|living in|lawyers|prisoner|translators|funeral'   # консульські довідки
+    filter: focus
+    weight: 14
+    feeds:
+      - {type: rss, url: "https://www.gov.uk/government/organisations/foreign-commonwealth-development-office.atom", kind: statement}
+      - {type: rss, url: "https://www.gov.uk/foreign-travel-advice/cuba.atom", kind: statement}
+
+  - id: vatican
+    name: Ватикан
+    group: world
+    home: https://www.vaticannews.va/en.html
+    filter: focus
+    per_run: 3
+    weight: 8
+    feeds:
+      - {type: rss, url: "https://www.vaticannews.va/en.rss.xml", kind: news}
 
   # ---------------------------------------------------------------- Україна
   - id: opu

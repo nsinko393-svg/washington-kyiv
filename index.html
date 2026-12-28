@@ -248,7 +248,10 @@ footer dt{opacity:.65}footer dd{text-align:right}
 <script>
 {
 const $=id=>document.getElementById(id);
-const GROUPS={top:"Головне",us_fp:"Зовнішня політика США",us_dom:"Внутрішня політика США",media:"Медіа",ua:"Україна",all:"Усі"};
+const GROUPS={top:"Головне",us_fp:"Зовнішня політика США",us_dom:"Внутрішня політика США",media:"Медіа",ua:"Україна",world:"Посольства й країни",all:"Усі"};
+/* Тема в центрі уваги (D.focus, задається в news/sources.yaml) має власний розділ із такими вкладками */
+const FACETS={"":["Усе",""],world:["Посольства й країни","Заяви посольств, міністерств закордонних справ, ООН і Ватикану та новини про реакцію інших держав"],us:["Влада США","Білий дім, Держдеп, Пентагон, Конгрес"],media:["Медіа США","Як про це пишуть американські видання"]};
+const inFacet=(i,v)=>{ const g=srcOf(i.s)?.group||""; return !v||(v==="world"?!!i.world||g==="world"||g==="ua":v==="us"?g.startsWith("us_"):g==="media"); };
 const KINDS={statement:["Заяви","Заява"],news:["Новини","Новина"],article:["Статті","Стаття"],opinion:["Колонки","Колонка"],document:["Документи","Документ"],video:["Відео","Відео"]};
 let D=null, byId=new Map(), st={};
 
@@ -271,29 +274,30 @@ function readState(){
   const h=new URLSearchParams(location.hash.slice(1));
   const has=k=>h.get(k)||"";
   st={g:has("g"),k:has("k"),t:has("t"),s:has("s"),q:has("q"),p:Math.max(1,+h.get("p")||1)};
-  st.d=/^\d{4}-\d\d-\d\d$/.test(has("d"))?has("d"):""; st.r=has("r");
+  st.d=/^\d{4}-\d\d-\d\d$/.test(has("d"))?has("d"):""; st.r=has("r"); st.v=FACETS[has("v")]?has("v"):"";
   if(st.g==="cal") return;
   if(!GROUPS[st.g]) st.g=st.k||st.t||st.s||st.q?"all":"top";
   if(!KINDS[st.k]) st.k="";
 }
 function go(change,scroll=true){
   const n={...st,p:1,d:"",r:"",...change};
+  if(!D?.focus||n.t!==D.focus) n.v="";
   if(n.g==="top"&&(n.k||n.t||n.s||n.q)) n.g="all";
   const h=new URLSearchParams();
-  for(const k of ["g","k","t","s","q","d","r"]) if(n[k]&&!(k==="g"&&n[k]==="top")) h.set(k,n[k]);
+  for(const k of ["g","k","t","v","s","q","d","r"]) if(n[k]&&!(k==="g"&&n[k]==="top")) h.set(k,n[k]);
   if(n.p>1) h.set("p",n.p);
   openMenu(false);
   history.pushState(null,"","#"+h); readState(); draw();
   if(scroll) scrollTo({top:0});
 }
-const only=c=>go({g:"all",k:"",t:"",s:"",q:"",...c});
+const only=c=>go({g:"all",k:"",t:"",v:"",s:"",q:"",...c});
 const openDay=(d,r="",scroll=false)=>go({g:"cal",k:"",t:"",s:"",q:"",d,r},scroll);
 
 /* ---------- вибірка ---------- */
 function filtered(){
   if(st.g==="top") return D.top.map(id=>byId.get(id)).filter(Boolean);
   const words=st.q.toLowerCase().split(/\s+/).filter(Boolean);
-  return D.items.filter(i=>(st.g==="all"||D.sources[i.s].group===st.g)&&(!st.k||i.kind===st.k)&&(!st.t||i.topic===st.t)&&(!st.s||i.s===st.s)
+  return D.items.filter(i=>(st.g==="all"||D.sources[i.s].group===st.g)&&(!st.k||i.kind===st.k)&&(!st.t||i.topic===st.t)&&(!st.v||inFacet(i,st.v))&&(!st.s||i.s===st.s)
     &&words.every(w=>(i.title+" "+i.lead+" "+D.sources[i.s].name+" "+i.topic).toLowerCase().includes(w)));
 }
 
@@ -373,16 +377,16 @@ async function drawCalendar(){
   const lost=want&&!items;
   items=items?items.filter(i=>kyivDay.format(new Date(i.at))===st.d):live;
   if(!items.length){ wait.textContent=lost?"Не вдалося завантажити архів. Спробуйте ще раз трохи згодом.":"За цей день публікацій немає. Виберіть день, під яким стоїть число."; return; }
-  const inGroup=g=>items.filter(i=>srcOf(i.s)?.group===g), row=el("div",{className:"chips"});
-  const groups=Object.keys(GROUPS).filter(g=>g!=="top"&&g!=="all"&&inGroup(g).length), r=groups.includes(st.r)?st.r:"";
-  for(const g of ["",...groups]){ const b=el("button",{textContent:(g?GROUPS[g]:"Усі")+" · "+(g?inGroup(g):items).length,on:()=>openDay(st.d,g)}); b.setAttribute("aria-pressed",g===r); row.append(b); }
+  const inGroup=g=>items.filter(i=>g==="focus"?i.topic===D.focus:srcOf(i.s)?.group===g), row=el("div",{className:"chips"});
+  const groups=[...(D.focus?["focus"]:[]),...Object.keys(GROUPS)].filter(g=>g!=="top"&&g!=="all"&&inGroup(g).length), r=groups.includes(st.r)?st.r:"";
+  for(const g of ["",...groups]){ const b=el("button",{textContent:(g==="focus"?D.focus:g?GROUPS[g]:"Усі")+" · "+(g?inGroup(g):items).length,on:()=>openDay(st.d,g)}); b.setAttribute("aria-pressed",g===r); row.append(b); }
   wait.replaceWith(row,...(r?inGroup(r):items).map(post));
 }
 
 function draw(){
   if(!D) return;
-  const cal=st.g==="cal"; $("list").className=cal?"with-cal":""; $("topper").classList.toggle("cal-top",cal);
-  document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-current",cal?b.dataset.k==="cal":b.dataset.k===st.k&&(!!st.k||st.g==="top")));
+  const cal=st.g==="cal", focus=!cal&&!!D.focus&&st.t===D.focus; $("list").className=cal?"with-cal":""; $("topper").classList.toggle("cal-top",cal);
+  document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-current",cal?b.dataset.k==="cal":focus?b.dataset.k==="focus":b.dataset.k===st.k&&(!!st.k||st.g==="top")));
   if(cal) return drawCalendar();
   drawn++;
   const all=filtered(), per=D.limits.home;
@@ -391,33 +395,46 @@ function draw(){
   $("title").textContent=name; $("title").className=name.length>18?"long":"";
   document.title=(name==="Новини"?"":name+" — ")+"Вашингтон — Київ";
   if(document.activeElement!==$("q")) $("q").value=st.q;
-  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===st.g));
+  drawTabs(focus);
   const list=$("list"); list.replaceChildren();
-  if(st.k||st.t||st.s||st.q){
+  if(focus&&!st.k&&!st.s&&!st.q){
+    list.append(el("div",{className:"chips"},el("span",{textContent:`${all.length} ${plural(all.length,"матеріал","матеріали","матеріалів")} за ${D.keep_days} днів`+(st.v?". "+FACETS[st.v][1]:"")}),
+      el("button",{textContent:"Раніші дні — у календарі",on:()=>openDay("","focus",true)})));
+  }else if(st.k||st.t||st.s||st.q){
     const c=el("div",{className:"chips"},el("span",{textContent:all.length+" "+plural(all.length,"матеріал","матеріали","матеріалів")+(st.q?` за запитом «${st.q}»`:"")}));
     c.append(el("button",{textContent:"Скинути фільтр",on:()=>go({g:"top",k:"",t:"",s:"",q:""})})); list.append(c);
   }
   if(!all.length) list.append(el("p",{className:"empty",textContent:st.q?"Нічого не знайдено. Спробуйте інше слово.":`За останні ${D.keep_days} днів тут немає публікацій за темою.`}));
   list.append(...(st.g==="top"?all:all.slice((st.p-1)*per,st.p*per)).map(post),pages(all.length));
 }
+/* вкладки під заголовком: розділи сайту, а в темі в центрі уваги — її власні */
+function drawTabs(focus){
+  const mode=focus?"focus":"main", tabs=$("tabs");
+  if(tabs.dataset.mode!==mode){
+    tabs.dataset.mode=mode; tabs.scrollLeft=0;
+    const list=focus?Object.entries(FACETS).map(([v,[t]])=>[v,t,()=>go({v,k:"",s:"",q:""},false)])
+                    :Object.entries(GROUPS).filter(([g])=>g!=="world").map(([g,t])=>[g,t,()=>go({g,k:"",t:"",s:"",q:""},false)]);
+    tabs.replaceChildren(...list.map(([id,t,on])=>{ const b=el("button",{className:"caps",textContent:t,on}); b.dataset.g=id; return b; }));
+  }
+  tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===(focus?st.v:st.g)));
+}
 const silent=s=>!s.ok&&!(s.last_ok&&Date.now()-new Date(s.last_ok)<864e5);   // одна осічка не рахується: новини з попередніх зборів на місці
 function chrome(){
   const count=f=>D.items.filter(f).length;
   const li=(t,on,data={})=>{const b=el("button",{textContent:t,on}); Object.assign(b.dataset,data); return el("li",{},b);};
-  $("tabs").replaceChildren(...Object.entries(GROUPS).map(([g,t])=>{const b=el("button",{className:"caps",textContent:t,on:()=>go({g,k:"",t:"",s:"",q:""},false)}); b.dataset.g=g; return b;}));
   const kindLi=([k,[t]])=>li(t,()=>only({k}),{k});
-  $("kinds").replaceChildren(li("Головна",()=>go({g:"top",k:"",t:"",s:"",q:""}),{k:""}),...Object.entries(KINDS).map(kindLi),li("Календар",()=>openDay("","",true),{k:"cal"}));
+  $("kinds").replaceChildren(li("Головна",()=>go({g:"top",k:"",t:"",s:"",q:""}),{k:""}),...(D.focus?[li(D.focus,()=>only({t:D.focus}),{k:"focus"})]:[]),...Object.entries(KINDS).map(kindLi),li("Календар",()=>openDay("","",true),{k:"cal"}));
   $("kinds").querySelectorAll("button").forEach(b=>b.className="caps");
   $("fKinds").replaceChildren(...Object.entries(KINDS).map(kindLi),li("Календар",()=>openDay("","",true)));
   $("fTopics").replaceChildren(...D.topics.map(t=>li(t,()=>only({t}))));
-  $("fGroups").replaceChildren(...Object.entries(GROUPS).map(([g,t])=>li(t,()=>go({g,k:"",t:"",s:"",q:""}))));
+  $("fGroups").replaceChildren(...Object.entries(GROUPS).filter(([g])=>g!=="world").map(([g,t])=>li(t,()=>go({g,k:"",t:"",s:"",q:""}))));
   /* меню: теми й усі джерела з кількістю матеріалів */
   const num=(t,n,on,bad)=>el("li",{},el("button",{on},el("span",{},t,bad?el("span",{className:"bad",textContent:"не відповідає понад добу"}):null),el("i",{textContent:n})));
   const srcs=g=>el("ul",{},...Object.entries(D.sources).filter(([,s])=>s.group===g).map(([k,s])=>num(s.name,s.items,()=>only({s:k}),silent(s))));
   const h=t=>el("h2",{className:"caps",textContent:t});
   $("menu").replaceChildren(
     el("div",{},h("Архів"),el("ul",{},el("li",{},el("button",{textContent:"Календар новин за днями",on:()=>openDay("","",true)}))),h("Теми"),el("ul",{},...D.topics.map(t=>num(t,count(i=>i.topic===t),()=>only({t}))))),
-    el("div",{},h(GROUPS.us_fp),srcs("us_fp")),
+    el("div",{},h(GROUPS.us_fp),srcs("us_fp"),...(Object.values(D.sources).some(s=>s.group==="world")?[h(GROUPS.world),srcs("world")]:[])),
     el("div",{},h(GROUPS.media),srcs("media")),
     el("div",{},h(GROUPS.ua),srcs("ua"),h(GROUPS.us_dom),srcs("us_dom")));
   /* час збору */
@@ -445,7 +462,7 @@ addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("menu").hidden){ openMen
 $("findBtn").onclick=()=>{ openMenu(false); if(st.g==="cal") go({g:"top"}); scrollTo({top:0}); $("q").focus(); };
 document.querySelector(".logo").onclick=e=>{ e.preventDefault(); go({g:"top",k:"",t:"",s:"",q:""}); };
 $("find").onsubmit=e=>{ e.preventDefault(); const q=$("q").value.trim(); go(q?{g:"all",k:"",t:"",s:"",q}:{g:"top",q:""},false); };
-let timer; $("q").oninput=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const q=$("q").value.trim(); if(q!==st.q) go(q?{g:"all",q}:{g:"top",q:"",k:"",t:"",s:""},false); },300); };
+let timer; $("q").oninput=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const q=$("q").value.trim(); if(q!==st.q) go(q?{g:"all",q}:D?.focus&&st.t===D.focus?{q:""}:{g:"top",q:"",k:"",t:"",s:""},false); },300); };
 let y0=0, small=false; addEventListener("scroll",()=>{ const y=Math.max(0,scrollY);
   if(small?y<20:y>45) $("head").classList.toggle("small",small=!small);
   if(Math.abs(y-y0)>6){ $("head").classList.toggle("hide",y>200&&y>y0); y0=y; } },{passive:true});

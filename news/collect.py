@@ -196,11 +196,17 @@ def fetch_gnews(feed: dict) -> list[dict]:
     return out
 
 
+READ_MORE = re.compile(r"(?i)read more|continuar leyendo|докладніше|детальніше")
+
+
 def fetch_html(feed: dict) -> list[dict]:
     """Сторінка-список без RSS: посилання, його текст і найближча дата; чого бракує — добере enrich()."""
     term = dt.datetime.now(WASHINGTON)
     url = feed["url"].replace("{term}", str((term.year if term.month >= 10 else term.year - 1) % 100))
     r = get(url)
+    if feed.get("in_script"):   # список вставляє скрипт: розмітка лежить у рядку JavaScript
+        r._content = r.text.replace("\\n", "\n").replace('\\"', '"').replace("<\\/", "</").encode()
+        r.encoding = "utf-8"
     pat = re.compile(feed["link_pattern"])
     found: dict[str, dict] = {}
     for a in BeautifulSoup(r.text, "html.parser").find_all("a", href=True):
@@ -211,7 +217,9 @@ def fetch_html(feed: dict) -> list[dict]:
         head = a.find(["h1", "h2", "h3", "h4", "h5"])   # у посиланні-картці заголовок окремо, анонс окремо
         text = clean_text((head or a).get_text(" "), 240)
         text = re.sub(r"\s*\d{1,2}\.\d{1,2}\.20\d\d$", "", text)
-        if len(text) > len(it["title"]) and not re.match(r"(?i)read more|докладніше|детальніше", text):
+        if READ_MORE.match(text) and a.get("aria-label"):
+            text = clean_text(a["aria-label"], 240)
+        if len(text) > len(it["title"]) and not READ_MORE.match(text):
             it["title"] = text
         it["lead"] = it["lead"] or clean_text(a.get("title"), LEAD_MAX)
         if not it["at"]:   # дата — у найближчому блоці, де ще немає інших матеріалів
@@ -222,6 +230,8 @@ def fetch_html(feed: dict) -> list[dict]:
                                        for x in box.find_all("a", href=True) if pat.search(urljoin(r.url, x["href"]))}) > 1:
                     break
                 it["at"] = find_date(box.get_text(" ", strip=True), feed.get("us_dates", False))
+                if not it["at"] and (tm := box.select_one("time[datetime]")) and (d := parse_iso(tm["datetime"][:10], KYIV)):
+                    it["at"] = d.replace(hour=12)   # відомий лише день
                 if it["at"]:
                     break
     return list(found.values())[: feed.get("max_links", 25)]
@@ -336,13 +346,27 @@ APOS = re.compile("[’ʼ`´]")
 
 
 class Topics:
-    def __init__(self, cfg: dict):
+    def __init__(self, cfg: dict, focus: dict | None = None):
         self.rx = {}
+        self.focus = (focus or {}).get("topic")
+        if self.focus:
+            # «країна … дієслово» (China condemns…) або слово, якого досить самого (embassy, Guterres…); exclude — американські посадовці
+            who, verb = "|".join(focus["who"]), "|".join(focus["verbs"])
+            self.reaction = re.compile(rf"^(?!.*(?:{'|'.join(focus['exclude'])})).*(?:(?<!\w)(?:{'|'.join(focus['always'])})"
+                                       rf"|(?<!\w)(?:{who})\w*(?:\W+\w+){{0,4}}?\W+(?:{verb}))", re.I)
         for name, spec in cfg.items():
             rxs = [re.compile(r"(?<![\w'])(?:" + "|".join(re.escape(w.lower()) for w in spec["words"]) + ")", re.I)]
             if spec.get("abbr"):
                 rxs.append(re.compile(r"(?<!\w)(?:" + "|".join(re.escape(a) for a in spec["abbr"]) + r")(?!\w)"))
             self.rx[name] = rxs
+
+    def in_focus(self, title: str) -> bool:
+        """Чи згадано в заголовку тему в центрі уваги (focus у sources.yaml)."""
+        return bool(self.focus) and any(rx.search(APOS.sub("'", title)) for rx in self.rx[self.focus])
+
+    def is_reaction(self, title: str) -> bool:
+        """Заголовок про те, як на тему в центрі уваги відповідають інші держави, посольства чи міжнародні організації."""
+        return bool(self.focus) and bool(self.reaction.search(APOS.sub("'", title)))
 
     def hits(self, text: str) -> Counter:
         """Скільки різних слів кожної теми трапилось у тексті."""
@@ -369,8 +393,11 @@ def relevance(it: dict, topics: Topics) -> tuple[int, str | None]:
     total = ht + ht + hl   # заголовок важить удвічі більше
     if not total:
         return 0, None
-    main = max(total, key=lambda k: (total[k] + (0 if k in ("Дипломатія", "Оборона і безпека") else 0.5)))
+    # тема в центрі уваги, якщо вона в заголовку, переважує решту: «Китай засудив удар по Кубі» — це про Кубу
+    main = topics.focus if topics.in_focus(it["title"]) else max(total, key=lambda k: (total[k] + (0 if k in ("Дипломатія", "Оборона і безпека") else 0.5)))
     strength = sum(min(v, 4) for v in total.values())
+    if it["filter"] == "focus" and main != topics.focus:
+        return 0, main
     if it["filter"] == "strict":
         if not ht:
             return 0, main
@@ -442,7 +469,7 @@ def triage(items: list[dict], cfg: dict, names: dict, spent: float) -> dict:
         for x in chunk:
             if r := res.get(x["id"]):
                 x["ai"] = max(0, min(100, int(r["score"])))
-                if r["topic"] in cfg["topics"]:
+                if r["topic"] in cfg["topics"] and x["topic"] != (cfg.get("focus") or {}).get("topic"):
                     x["topic"] = r["topic"]
     return {"model": model, "cost_usd": round(cost, 4), "rated": sum("ai" in x for x in items)}
 
@@ -460,7 +487,7 @@ def balanced(items: list[dict], n: int, src: dict, score, per_source: int, src_s
     while left and len(out) < n:
         best = max(left, key=lambda x: score(x) - src_step * by_src[x["s"]] - group_step * by_grp[src[x["s"]]["group"]])
         left.remove(best)
-        if by_src[best["s"]] >= per_source:
+        if by_src[best["s"]] >= min(per_source, src[best["s"]].get("per_run", per_source)):
             continue
         if one_per_story and any(len(stems(best["title"]) & stems(o["title"])) >= 3 for o in out):
             continue
@@ -514,7 +541,7 @@ def main() -> int:
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     lim, src = cfg["limits"], {s["id"]: s for s in cfg["sources"]}
     names = {k: s["name"] for k, s in src.items()}
-    topics = Topics(cfg["topics"])
+    topics = Topics(cfg["topics"], cfg.get("focus"))
     excluded = re.compile(r"(?<![\w'])(?:" + "|".join(re.escape(w) for w in cfg["exclude_words"]) + ")", re.I)
 
     out_path, prev = Path(args.out), {}
@@ -529,6 +556,15 @@ def main() -> int:
     take_from = now - dt.timedelta(days=cfg["keep_days"] if prev else cfg["first_run_days"])
     archive = read_archive(out_path.parent / "archive")
     stored = [x for m in archive.values() for x in m["items"]] + prev.get("items", [])
+    # тему в центрі уваги могли додати пізніше — переглядаємо й раніше зібране (в архіві змінюється лише позначка)
+    retagged = {}
+    for it in stored:
+        if topics.in_focus(it["title"]) and it["topic"] != topics.focus:
+            it["topic"] = topics.focus
+            retagged[it["id"]] = it
+        if it["topic"] == topics.focus and topics.is_reaction(it["title"]) != it.get("world", False):
+            it["world"] = topics.is_reaction(it["title"])
+            retagged[it["id"]] = it
     known = {it["id"]: it for it in stored if it["s"] in src and parse_iso(it["at"]) >= keep_from}
     seen = dict(prev.get("seen", {}))   # уже розглянуті й відсіяні — щоб не аналізувати вдруге
     stats_prev = prev.get("stats", {})
@@ -553,7 +589,9 @@ def main() -> int:
                 log(f"[{s['id']}] помилка: {st['note']}")
             status[s["id"]] = st
 
-    # 2. добрати дату чи заголовок зі сторінки матеріалу
+    # 2. добрати дату чи заголовок зі сторінки матеріалу (для вузьких джерел — лише якщо заголовок за темою)
+    for k in [k for k, x in fresh.items() if x["filter"] == "focus" and x["title"] and not topics.in_focus(x["title"])]:
+        del fresh[k]
     with cf.ThreadPoolExecutor(8) as ex:
         list(ex.map(enrich, [x for x in fresh.values() if not x["at"] or not x["title"]]))
 
@@ -587,7 +625,9 @@ def main() -> int:
             seen[it["id"]] = iso(it["at"])
             continue
         nt = norm_title(it["title"])
-        dup = next((o for t, o in titles if abs((parse_iso(o["at"]) if isinstance(o["at"], str) else o["at"]) - it["at"]) < dt.timedelta(days=2)
+        # «Security Alert (December 28)» і «Security Alert (December 29)» одного посольства — різні повідомлення
+        nums = re.findall(r"\d+", nt)
+        dup = next((o for t, o in titles if not (o["s"] == it["s"] and re.findall(r"\d+", t) != nums) and abs((parse_iso(o["at"]) if isinstance(o["at"], str) else o["at"]) - it["at"]) < dt.timedelta(days=2)
                     and difflib.SequenceMatcher(None, t, nt).ratio() >= 0.85), None)
         if dup:
             reasons["дублікат"] += 1
@@ -615,7 +655,8 @@ def main() -> int:
     for x in cand:
         if x["id"] not in picked_ids:
             reasons["понад ліміт"] += 1
-            seen[x["id"]] = iso(x["at"])
+            if src[x["s"]]["group"] != "world":   # заяви посольств і держав не губимо: спробуємо ще раз наступного збору
+                seen[x["id"]] = iso(x["at"])
     # найперший збір наповнює архів за кілька днів — у сьогоднішній ліміт ідуть лише сьогоднішні матеріали
     by_day[today] = by_day.get(today, 0) + (len(picked) if prev else sum(x["at"].astimezone(KYIV).strftime("%Y-%m-%d") == today for x in picked))
 
@@ -634,8 +675,10 @@ def main() -> int:
     for x in picked:
         known[x["id"]] = {"id": x["id"], "s": x["s"], "kind": x["kind"], "url": x["url"], "title": x["title"], "lead": x["lead"],
                           "at": iso(x["at"]), "day": x["day"], "topic": x["topic"], "score": int(x.get("ai", x["rs"])), "also": x["also"]}
+        if x["topic"] == topics.focus and topics.is_reaction(x["title"]):
+            known[x["id"]]["world"] = True
     items = sorted(known.values(), key=lambda x: x["at"], reverse=True)
-    days = write_archive(out_path.parent / "archive", archive, items, src)
+    days = write_archive(out_path.parent / "archive", archive, [*(x for x in retagged.values() if x["id"] not in known), *items], src)
     top = balanced(items, lim["home"], src, lambda x: x["score"] - 0.9 * age(x), 2, 12, 3, one_per_story=True)
     top.sort(key=lambda x: x["at"], reverse=True)
     for k, s in src.items():
@@ -643,7 +686,7 @@ def main() -> int:
 
     out = {
         "version": 1, "generated_at": iso(now), "schedule_kyiv": cfg["schedule_kyiv"],
-        "limits": {"home": lim["home"], "per_day": lim["per_day"]}, "topics": list(cfg["topics"]),
+        "limits": {"home": lim["home"], "per_day": lim["per_day"]}, "topics": list(cfg["topics"]), "focus": topics.focus,
         "sources": {k: status[k] for k in src}, "top": [x["id"] for x in top], "items": items,
         "keep_days": cfg["keep_days"], "days": dict(sorted(days.items())),
         "seen": {k: v for k, v in seen.items() if parse_iso(v) and parse_iso(v) >= keep_from},
